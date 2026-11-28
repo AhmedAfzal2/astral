@@ -11,8 +11,14 @@ import { dot, length, normalize } from "./vector";
  * local "normal" while readings look clean, and distrusts the magnetometer when the field
  * deviates from it. No world magnetic model is needed, so it works anywhere.
  *
- * Limitation: if the phone is already next to metal when learning starts, the distorted
- * field is learned as normal. Reference-star calibration covers that case.
+ * Lasting changes (compass recalibration, a new site, slowly changing surroundings) are
+ * re-learned: a deviating field that is plausible as Earth's field (within the absolute
+ * strength range), stable, and persistent becomes the new normal. Strong or fluctuating
+ * disturbances never qualify, so metal brought near is not learned.
+ *
+ * Limitation: a mild, perfectly steady distortion (still within Earth's range) is
+ * indistinguishable from Earth's field by a magnetometer alone and will be learned, exactly
+ * as it would be if the app started next to it. Reference-star calibration covers that case.
  */
 
 export type MagneticDistrust =
@@ -40,7 +46,18 @@ export type MagneticCheckConfig = {
   warmupTimeConstantSeconds: number;
   /** Smoothing weight for new dip readings (0..1). */
   dipSmoothing: number;
+  /** A deviating field must stay stable this long to become the new normal (s). */
+  relearnSeconds: number;
+  /** "Stable" means staying within this relative strength band (0.05 = 5%)... */
+  relearnStrengthBand: number;
+  /** ...and this dip band (degrees) around its own running average. */
+  relearnDipBandDegrees: number;
+  /** Averaging time for that running average (s). */
+  relearnAveragingSeconds: number;
 };
+
+/** A deviating field being watched to see if it is a lasting new normal. */
+type RelearnCandidate = { strength: number; dip: number; seconds: number };
 
 export type MagneticMonitorState = {
   /** Learned normal strength (µT) and dip (degrees), or null before anything was learned. */
@@ -50,6 +67,7 @@ export type MagneticMonitorState = {
   cleanSeconds: number;
   trusted: boolean;
   distrust: MagneticDistrust | null;
+  candidate: RelearnCandidate | null;
 };
 
 export const INITIAL_MAGNETIC_STATE: MagneticMonitorState = {
@@ -59,6 +77,7 @@ export const INITIAL_MAGNETIC_STATE: MagneticMonitorState = {
   cleanSeconds: 0,
   trusted: false,
   distrust: "settling",
+  candidate: null,
 };
 
 /** Angle of the field below the horizontal plane, in degrees (positive = pointing down). */
@@ -135,13 +154,32 @@ export function updateMagneticMonitor(
   }
 
   if (anomaly) {
-    return { ...state, smoothedDip, cleanSeconds: 0, trusted: false, distrust: anomaly };
+    const plausible = strength >= config.minMicroTesla && strength <= config.maxMicroTesla;
+    let candidate = state.candidate;
+    if (!plausible) {
+      candidate = null; // strong metal or magnets: never a new normal
+    } else if (!rotatingFast && smoothedDip !== null) {
+      candidate = trackCandidate(candidate, strength, smoothedDip, dt, config);
+      if (candidate.seconds >= config.relearnSeconds) {
+        // Lasting, stable change: adopt it, then trust again after the usual clean period.
+        return {
+          reference: { strength: candidate.strength, dip: candidate.dip },
+          learnedSeconds: 0,
+          smoothedDip,
+          cleanSeconds: 0,
+          trusted: false,
+          distrust: "settling",
+          candidate: null,
+        };
+      }
+    } // rotating fast: dip is unreliable, so the candidate is neither advanced nor reset
+    return { ...state, smoothedDip, cleanSeconds: 0, trusted: false, distrust: anomaly, candidate };
   }
 
   const cleanSeconds = state.cleanSeconds + dt;
   const trusted = state.trusted || cleanSeconds >= config.retrustSeconds;
   if (!trusted) {
-    return { ...state, smoothedDip, cleanSeconds, distrust: "settling" };
+    return { ...state, smoothedDip, cleanSeconds, distrust: "settling", candidate: null };
   }
 
   // Learn the local normal only from trusted, steady readings.
@@ -169,5 +207,29 @@ export function updateMagneticMonitor(
     cleanSeconds,
     trusted: true,
     distrust: null,
+    candidate: null,
+  };
+}
+
+/** Continues watching a candidate if the field stayed within its band; otherwise restarts. */
+function trackCandidate(
+  candidate: RelearnCandidate | null,
+  strength: number,
+  dip: number,
+  dt: number,
+  config: MagneticCheckConfig,
+): RelearnCandidate {
+  if (
+    !candidate ||
+    Math.abs(strength / candidate.strength - 1) > config.relearnStrengthBand ||
+    Math.abs(dip - candidate.dip) > config.relearnDipBandDegrees
+  ) {
+    return { strength, dip, seconds: 0 };
+  }
+  const k = Math.min(1, dt / config.relearnAveragingSeconds);
+  return {
+    strength: candidate.strength + k * (strength - candidate.strength),
+    dip: candidate.dip + k * (dip - candidate.dip),
+    seconds: candidate.seconds + dt,
   };
 }

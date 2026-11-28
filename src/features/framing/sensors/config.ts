@@ -57,6 +57,14 @@ export const SENSOR_CONFIG = {
     warmupTimeConstantSeconds: 1,
     /** Smoothing weight for new dip readings (0..1). */
     dipSmoothing: 0.15,
+    /**
+     * Re-learning a lasting change (recalibration, new site): a deviating field within
+     * Earth's range that stays within 5% / 2° of its own average for 20 s becomes the new normal.
+     */
+    relearnSeconds: 20,
+    relearnStrengthBand: 0.05,
+    relearnDipBandDegrees: 2,
+    relearnAveragingSeconds: 2,
     /** Above this rotation rate (rad/s, ≈30°/s) the dip check pauses (readings arrive out of sync). */
     rotatingFastThreshold: 0.5,
   },
