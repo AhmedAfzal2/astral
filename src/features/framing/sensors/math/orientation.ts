@@ -62,6 +62,25 @@ export function magneticToTrue(v: EnuVector, declinationDeg: number): EnuVector 
   };
 }
 
+/**
+ * Rotation of the screen relative to the horizon, in degrees [0, 360):
+ * angle of `screenUp` measured from the "toward zenith" direction toward increasing azimuth,
+ * at the point the camera looks at. Undefined (arbitrary) when looking straight up or down.
+ */
+export function horizontalRoll(boresight: EnuVector, screenUp: EnuVector): number {
+  const az = Math.atan2(boresight.east, boresight.north);
+  const alt = Math.asin(clamp(boresight.up, -1, 1));
+  // Unit directions of increasing altitude and increasing azimuth at the boresight.
+  const towardZenith: EnuVector = {
+    east: -Math.sin(alt) * Math.sin(az),
+    north: -Math.sin(alt) * Math.cos(az),
+    up: Math.cos(alt),
+  };
+  const towardAzimuth: EnuVector = { east: Math.cos(az), north: -Math.sin(az), up: 0 };
+  const along = (a: EnuVector, b: EnuVector) => a.east * b.east + a.north * b.north + a.up * b.up;
+  return wrap360(Math.atan2(along(screenUp, towardAzimuth), along(screenUp, towardZenith)) * RAD);
+}
+
 /** Converts an ENU direction to azimuth/altitude in degrees. */
 export function enuToHorizontal(v: EnuVector): HorizontalCoordinates {
   return {

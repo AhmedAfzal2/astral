@@ -28,12 +28,26 @@ export type EquatorialCoordinates = {
   positionAngle: number;
 };
 
-/** Main output of the sensors module: where the back camera points. */
-export type SkyPointing = EquatorialCoordinates &
-  HorizontalCoordinates & {
-    /** Unix time in milliseconds when this sample was computed. */
-    timestamp: number;
-  };
+/** Where the back camera points in the local sky (no GPS required). */
+export type HorizontalPointing = HorizontalCoordinates & {
+  /**
+   * Rotation of the screen's top edge, in degrees, measured from "toward the zenith"
+   * toward increasing azimuth. 0 = phone held straight, 90 = rotated clockwise. Range [0, 360).
+   * An az/alt star map uses this to rotate its view.
+   */
+  roll: number;
+  /** Unix time in milliseconds when this sample was computed. */
+  timestamp: number;
+};
+
+/** Where the back camera points on the celestial sphere (needs GPS + time). */
+export type EquatorialPointing = EquatorialCoordinates & {
+  /** Unix time in milliseconds when this sample was computed. */
+  timestamp: number;
+};
+
+/** Both coordinate systems together. */
+export type SkyPointing = HorizontalPointing & EquatorialPointing;
 
 export type SensorStatus =
   | "initializing"

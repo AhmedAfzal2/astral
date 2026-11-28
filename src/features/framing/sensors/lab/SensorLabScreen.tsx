@@ -8,17 +8,26 @@ import { length } from "../math/vector";
 import { Row, Section, VectorRows } from "./components";
 import { fixed, formatDec, formatRA } from "./format";
 import { EMPTY_RAW_SNAPSHOT, useRawSensors } from "./useRawSensors";
+import { useStability } from "./useStability";
 
 /**
  * Developer screen for testing the sensors module on a real phone.
  * Not part of the shipped app flow; reachable via the /sensor-lab route.
  */
 export function SensorLabScreen() {
-  const sky = useSkyPointing();
+  const [fusion, setFusion] = useState<boolean>(SENSOR_CONFIG.fusion.enabled);
+  const stability = useStability();
+  const sky = useSkyPointing({ fusion, onPointing: stability.record });
   const raw = useRawSensors();
   const rawSnapshot = useRefSnapshot(raw.snapshot, EMPTY_RAW_SNAPSHOT, SENSOR_CONFIG.publishIntervalMs);
   const attitude = useRefSnapshot(sky.attitude, null, SENSOR_CONFIG.publishIntervalMs);
+  const wobble = useRefSnapshot(stability.stats, null, SENSOR_CONFIG.publishIntervalMs);
   const now = useNow(1000);
+
+  const toggleFusion = () => {
+    setFusion((on) => !on);
+    stability.reset();
+  };
 
   const { pointing, observer, declination } = sky;
   const fieldStrength = attitude ? length(attitude.magneticField) : null;
@@ -38,6 +47,30 @@ export function SensorLabScreen() {
           value={declination === null ? "unknown (using 0°)" : `${fixed(declination, 2)}°`}
           warn={declination === null}
         />
+        <Row
+          label="fusion"
+          value={!attitude ? "—" : attitude.fused ? "on (gyro)" : "off"}
+          warn={fusion && attitude !== null && !attitude.fused}
+        />
+        <Row
+          label="magnetometer"
+          value={!attitude ? "—" : attitude.magnetometerTrusted ? "trusted" : "ignored (interference)"}
+          warn={attitude !== null && !attitude.magnetometerTrusted}
+        />
+      </Section>
+
+      <Section
+        title="Stability"
+        hint="Hold the phone still. σ = typical wobble over the last 2 s. Compare fusion ON vs OFF."
+      >
+        <Row label="Azimuth σ" value={wobble ? `±${fixed(wobble.azimuth, 3)}°` : "—"} />
+        <Row label="Altitude σ" value={wobble ? `±${fixed(wobble.altitude, 3)}°` : "—"} />
+        <Row label="Dec σ" value={wobble ? `±${fixed(wobble.dec, 3)}°` : "—"} />
+        <Pressable onPress={toggleFusion} className="mt-2 bg-red-950 rounded-xl py-2 items-center">
+          <Text className="text-red-400 font-bold">
+            Fusion: {fusion ? "ON" : "OFF"} — tap to switch
+          </Text>
+        </Pressable>
       </Section>
 
       <Section title="Sky pointing (back camera)" hint="RA/Dec are J2000. PA = screen-top angle, north → east.">
@@ -46,6 +79,7 @@ export function SensorLabScreen() {
         <Row label="Position angle" value={pointing ? `${fixed(pointing.positionAngle, 1)}°` : "—"} />
         <Row label="Azimuth (true)" value={pointing ? `${fixed(pointing.azimuth, 1)}°` : "—"} />
         <Row label="Altitude" value={pointing ? `${fixed(pointing.altitude, 1)}°` : "—"} />
+        <Row label="Roll" value={pointing ? `${fixed(pointing.roll, 1)}°` : "—"} />
       </Section>
 
       <Section
