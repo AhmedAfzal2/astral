@@ -15,8 +15,9 @@ const MANUAL_ROTATE_MS = 300;
 
 /**
  * Stellarium-style window onto the sky.
- * - Sensors mode: point the phone and the sky follows.
- * - Manual mode: drag to look around. Pinch zooms in both modes.
+ * - Sensors mode (default): point the phone and the sky follows.
+ * - Manual mode: starting a drag switches to it; the chart turns north-up when the finger lifts.
+ * - Pinch zooms in both modes and never changes the mode. The sensor button switches back.
  * Uses the sensors module only through its public API.
  *
  * GestureHandlerRootView wraps only this screen, so the app's shared root layout is untouched.
@@ -31,21 +32,37 @@ export function SkyViewScreen() {
   const positionAngle = useSharedValue(0);
   const fieldOfView = useSharedValue<number>(SKY_VIEW_CONFIG.fieldOfViewDegrees);
 
+  /** Manual mode is a standard north-up star chart. */
+  const rotateNorthUp = useCallback(() => {
+    // Rotate the short way round (e.g. 350° → 360°, not 350° → 0°); 360° and 0° look identical.
+    const target = positionAngle.get() > 180 ? 360 : 0;
+    positionAngle.set(withTiming(target, { duration: MANUAL_ROTATE_MS }));
+  }, [positionAngle]);
+
+  const setModeNow = useCallback((next: SkyViewMode) => {
+    // Update the ref first so no late sensor sample overrides what follows.
+    modeRef.current = next;
+    setMode(next);
+  }, []);
+
+  /** Sensor button tapped. Sensors on needs nothing more: the next sample sets the view. */
   const changeMode = useCallback(
     (next: SkyViewMode) => {
-      // Update the ref first so no late sensor sample overrides the animation below.
-      modeRef.current = next;
-      setMode(next);
-      if (next === "manual") {
-        // Manual mode is a standard north-up star chart. Rotate the short way round
-        // (e.g. 350° → 360°, not 350° → 0°); 360° and 0° look identical.
-        const target = positionAngle.get() > 180 ? 360 : 0;
-        positionAngle.set(withTiming(target, { duration: MANUAL_ROTATE_MS }));
-      }
-      // Sensors mode needs nothing: the next sensor sample sets the real orientation.
+      setModeNow(next);
+      if (next === "manual") rotateNorthUp();
     },
-    [positionAngle],
+    [setModeNow, rotateNorthUp],
   );
+
+  /** A drag takes control from the sensors. Rotation is kept while the finger is down. */
+  const onDragStart = useCallback(() => {
+    if (modeRef.current === "sensors") setModeNow("manual");
+  }, [setModeNow]);
+
+  /** Finger lifted: settle into the north-up chart. */
+  const onDragEnd = useCallback(() => {
+    if (modeRef.current === "manual") rotateNorthUp();
+  }, [rotateNorthUp]);
 
   // ~60 Hz: write straight into shared values (UI thread animates, React does not re-render).
   // In manual mode sensor updates are ignored, so the view stays where the finger left it.
@@ -65,8 +82,9 @@ export function SkyViewScreen() {
     dec,
     positionAngle,
     fieldOfView,
-    manual: mode === "manual",
     screenWidth: width,
+    onDragStart,
+    onDragEnd,
   });
   const readout = useReadout(ra, dec, fieldOfView);
 
