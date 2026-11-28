@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text } from "react-native";
+import { SENSOR_CONFIG } from "../config";
+import { useRefSnapshot } from "../hooks/useRefSnapshot";
+import { useSkyPointing } from "../hooks/useSkyPointing";
+import { localSiderealTime } from "../math/equatorial";
+import { length } from "../math/vector";
+import { Row, Section, VectorRows } from "./components";
+import { fixed, formatDec, formatRA } from "./format";
+import { EMPTY_RAW_SNAPSHOT, useRawSensors } from "./useRawSensors";
+
+/**
+ * Developer screen for testing the sensors module on a real phone.
+ * Not part of the shipped app flow; reachable via the /sensor-lab route.
+ */
+export function SensorLabScreen() {
+  const sky = useSkyPointing();
+  const raw = useRawSensors();
+  const rawSnapshot = useRefSnapshot(raw.snapshot, EMPTY_RAW_SNAPSHOT, SENSOR_CONFIG.publishIntervalMs);
+  const attitude = useRefSnapshot(sky.attitude, null, SENSOR_CONFIG.publishIntervalMs);
+  const now = useNow(1000);
+
+  const { pointing, observer, declination } = sky;
+  const fieldStrength = attitude ? length(attitude.magneticField) : null;
+  const { min, max } = SENSOR_CONFIG.expectedFieldMicroTesla;
+  const fieldSuspicious = fieldStrength !== null && (fieldStrength < min || fieldStrength > max);
+
+  return (
+    <ScrollView className="flex-1 bg-black" contentContainerClassName="p-4 pb-16">
+      <Section title="Status">
+        <Row label="pipeline" value={sky.status} warn={sky.status !== "ready"} />
+        <Row
+          label="location"
+          value={observer ? `${fixed(observer.latitude, 4)}, ${fixed(observer.longitude, 4)}` : "—"}
+        />
+        <Row
+          label="declination"
+          value={declination === null ? "unknown (using 0°)" : `${fixed(declination, 2)}°`}
+          warn={declination === null}
+        />
+      </Section>
+
+      <Section title="Sky pointing (back camera)" hint="RA/Dec are J2000. PA = screen-top angle, north → east.">
+        <Row label="RA" value={pointing ? formatRA(pointing.ra) : "—"} />
+        <Row label="Dec" value={pointing ? formatDec(pointing.dec) : "—"} />
+        <Row label="Position angle" value={pointing ? `${fixed(pointing.positionAngle, 1)}°` : "—"} />
+        <Row label="Azimuth (true)" value={pointing ? `${fixed(pointing.azimuth, 1)}°` : "—"} />
+        <Row label="Altitude" value={pointing ? `${fixed(pointing.altitude, 1)}°` : "—"} />
+      </Section>
+
+      <Section
+        title="Zenith self-test"
+        hint="Point the back camera straight up. RA ≈ LST, Dec ≈ latitude (J2000 shifts both by ~0.3°)."
+      >
+        <Row label="Expected RA (LST)" value={observer ? formatRA(localSiderealTime(observer.longitude, now)) : "—"} />
+        <Row label="Expected Dec (lat)" value={observer ? formatDec(observer.latitude) : "—"} />
+      </Section>
+
+      <Section title="Magnetic field" hint={`Earth's field is ${min}–${max} µT. Outside that = interference.`}>
+        <Row
+          label="|B| (smoothed)"
+          value={fieldStrength === null ? "—" : `${fixed(fieldStrength, 1)} µT`}
+          warn={fieldSuspicious}
+        />
+      </Section>
+
+      <Section
+        title="Gyro drift"
+        hint="Leave the phone still, reset, wait 5 min. Degrees accumulated = drift."
+      >
+        <VectorRows v={rawSnapshot.gyroDrift} />
+        <Row label="elapsed" value={`${fixed(rawSnapshot.gyroDriftSeconds, 0)} s`} />
+        <Pressable onPress={raw.resetDrift} className="mt-2 bg-red-950 rounded-xl py-2 items-center">
+          <Text className="text-red-400 font-bold">Reset</Text>
+        </Pressable>
+      </Section>
+
+      <Section title={`Accelerometer · ${rawSnapshot.accelerometer.hz} Hz`} hint="g (flat face up: z ≈ ±1)">
+        <VectorRows v={rawSnapshot.accelerometer.value} />
+      </Section>
+      <Section title={`Gyroscope · ${rawSnapshot.gyroscope.hz} Hz`} hint="rad/s (still: ≈ 0)">
+        <VectorRows v={rawSnapshot.gyroscope.value} digits={3} />
+      </Section>
+      <Section title={`Magnetometer · ${rawSnapshot.magnetometer.hz} Hz`} hint="µT">
+        <VectorRows v={rawSnapshot.magnetometer.value} digits={1} />
+      </Section>
+    </ScrollView>
+  );
+}
+
+/** Current time, refreshed every `intervalMs`. */
+function useNow(intervalMs: number): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
