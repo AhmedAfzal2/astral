@@ -39,6 +39,25 @@ export const SENSOR_CONFIG = {
   refraction: true,
   /** If no valid sensor data arrives within this time, status becomes "no-data". */
   noDataTimeoutMs: 3000,
-  /** Normal Earth magnetic field strength range in µT. Outside it, expect interference. */
-  expectedFieldMicroTesla: { min: 25, max: 65 },
+  /** When to trust the magnetometer for heading (see math/magnetic.ts). */
+  magnetic: {
+    /** Earth's field strength range anywhere on the planet (µT). Outside it: metal/magnets. */
+    minMicroTesla: 25,
+    maxMicroTesla: 65,
+    /** Distrust when strength differs from the learned local normal by more than 15%... */
+    strengthTolerance: 0.15,
+    /** ...or the dip angle (how steeply the field points down) by more than 5°. */
+    dipToleranceDegrees: 5,
+    /** Clean readings needed before trusting again, so it doesn't flicker (s). */
+    retrustSeconds: 1,
+    /** Slow learning, so short disturbances never become the "normal" (s). */
+    learningTimeConstantSeconds: 60,
+    /** Fast learning during the first clean seconds after start. */
+    warmupSeconds: 5,
+    warmupTimeConstantSeconds: 1,
+    /** Smoothing weight for new dip readings (0..1). */
+    dipSmoothing: 0.15,
+    /** Above this rotation rate (rad/s, ≈30°/s) the dip check pauses (readings arrive out of sync). */
+    rotatingFastThreshold: 0.5,
+  },
 } as const;

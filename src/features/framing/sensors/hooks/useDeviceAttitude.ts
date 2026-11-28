@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { SENSOR_CONFIG } from "../config";
 import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
-import { length, lowPass, normalize, scale, sub, vec3 } from "../math/vector";
+import { lowPass, normalize, scale, sub, vec3 } from "../math/vector";
+import {
+  INITIAL_MAGNETIC_STATE,
+  isSamplePlausible,
+  type MagneticDistrust,
+  updateMagneticMonitor,
+} from "../math/magnetic";
 import type { SensorStatus, Vec3 } from "../types";
 import { useAppActive } from "./useAppActive";
 
@@ -17,6 +23,10 @@ export type AttitudeSample = {
   fused: boolean;
   /** False when the magnetic field looks disturbed (metal nearby) and heading correction is paused. */
   magnetometerTrusted: boolean;
+  /** Why the magnetometer is not trusted, or null when it is. */
+  magneticDistrust: MagneticDistrust | null;
+  /** Smoothed dip angle of the field (degrees below horizontal), or null before the first reading. */
+  magneticDip: number | null;
   /** Whether the fusion filter treats the phone as still (fast settling). null when fusion is off. */
   still: boolean | null;
   /** Unix time in ms. */
@@ -36,18 +46,15 @@ type Options = {
   enabled?: boolean;
 };
 
+/** Magnetometer gaps longer than this (e.g. app paused) count as this long (s). */
+const MAX_MAG_STEP_SECONDS = 0.2;
+
 async function isAvailable(sensor: { isAvailableAsync(): Promise<boolean> }) {
   try {
     return await sensor.isAvailableAsync();
   } catch {
     return false;
   }
-}
-
-function isFieldPlausible(field: Vec3): boolean {
-  const strength = length(field);
-  const { min, max } = SENSOR_CONFIG.expectedFieldMicroTesla;
-  return strength >= min && strength <= max;
 }
 
 /**
@@ -86,6 +93,9 @@ export function useDeviceAttitude({
     let smoothField: Vec3 | null = null;
     let fusionState: FusionState | null = null;
     let lastGyroTimestamp: number | null = null;
+    let magnetic = INITIAL_MAGNETIC_STATE;
+    let lastMagTimestamp: number | null = null;
+    let rotationRate = 0; // rad/s, from the gyroscope (stays 0 without one)
     let receivedData = false;
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     const subscriptions: { remove: () => void }[] = [];
@@ -97,7 +107,9 @@ export function useDeviceAttitude({
         gravity: smoothGravity,
         magneticField: smoothField,
         fused,
-        magnetometerTrusted: isFieldPlausible(smoothField),
+        magnetometerTrusted: magnetic.trusted,
+        magneticDistrust: magnetic.distrust,
+        magneticDip: magnetic.smoothedDip,
         still,
         timestamp: Date.now(),
       };
@@ -130,9 +142,23 @@ export function useDeviceAttitude({
       Magnetometer.setUpdateInterval(sampleIntervalMs);
 
       subscriptions.push(
-        Magnetometer.addListener(({ x, y, z }) => {
+        Magnetometer.addListener(({ x, y, z, timestamp }) => {
           rawField = vec3(x, y, z);
           smoothField = lowPass(smoothField, rawField, SENSOR_CONFIG.magneticSmoothing);
+
+          const previous = lastMagTimestamp;
+          lastMagTimestamp = timestamp;
+          if (!rawGravity) return;
+          const dt = previous === null ? 0 : Math.min(Math.max(timestamp - previous, 0), MAX_MAG_STEP_SECONDS);
+          magnetic = updateMagneticMonitor(
+            magnetic,
+            smoothField,
+            rawField,
+            rawGravity,
+            dt,
+            rotationRate > SENSOR_CONFIG.magnetic.rotatingFastThreshold,
+            SENSOR_CONFIG.magnetic,
+          );
         }),
         DeviceMotion.addListener(({ accelerationIncludingGravity: total, acceleration: user }) => {
           if (!total) return;
@@ -151,6 +177,7 @@ export function useDeviceAttitude({
         Gyroscope.setUpdateInterval(sampleIntervalMs);
         subscriptions.push(
           Gyroscope.addListener(({ x, y, z, timestamp }) => {
+            rotationRate = Math.hypot(x, y, z);
             const previous = lastGyroTimestamp;
             lastGyroTimestamp = timestamp;
             if (!rawGravity || !rawField || !smoothField) return;
@@ -172,7 +199,15 @@ export function useDeviceAttitude({
               dt,
               {
                 up: normalize(scale(rawGravity, -1)) ?? measured.up,
-                north: isFieldPlausible(smoothField) ? measured.north : null,
+                north: magnetic.trusted && isSamplePlausible(
+                  magnetic,
+                  rawField,
+                  rawGravity,
+                  rotationRate > SENSOR_CONFIG.magnetic.rotatingFastThreshold,
+                  SENSOR_CONFIG.magnetic,
+                )
+                  ? measured.north
+                  : null,
               },
               SENSOR_CONFIG.fusion,
             );

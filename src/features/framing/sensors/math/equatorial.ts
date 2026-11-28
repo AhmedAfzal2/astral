@@ -1,9 +1,9 @@
 import {
   Atmosphere,
   EquatorFromVector,
-  InverseRefraction,
   MakeTime,
   Observer,
+  Refraction,
   RotateVector,
   Rotation_HOR_EQJ,
   SiderealTime,
@@ -16,6 +16,29 @@ import { DEG, RAD, wrap360 } from "./angles";
 
 /** Small step used to carry the screen-up direction through the refraction correction. */
 const UP_PROBE = 1e-3;
+
+/** Convergence limits for undoing refraction (degrees, iterations). */
+const REFRACTION_TOLERANCE = 1e-9;
+const REFRACTION_MAX_ITERATIONS = 20;
+
+/**
+ * True altitude whose refracted (apparent) altitude equals `apparent`, in degrees.
+ * Solves `true + density × Refraction(true) = apparent` by fixed-point iteration.
+ *
+ * Astronomy Engine's own InverseRefraction is not used: it loops until the error is below
+ * 1e-14 with no iteration limit, which floating point cannot always reach for |altitude| > 64°,
+ * so it can hang forever (e.g. a phone lying face-up).
+ */
+function unrefractedAltitude(apparent: number, density: number): number {
+  if (!Number.isFinite(apparent)) return apparent; // Refraction() throws on non-numbers
+  let altitude = apparent - density * Refraction("normal", apparent);
+  for (let i = 0; i < REFRACTION_MAX_ITERATIONS; i++) {
+    const diff = altitude + density * Refraction("normal", altitude) - apparent;
+    if (Math.abs(diff) < REFRACTION_TOLERANCE) break;
+    altitude -= diff;
+  }
+  return altitude;
+}
 
 /** Astronomy Engine's horizontal frame is x = north, y = west, z = zenith. */
 function enuToAstronomyHorizontal(v: EnuVector, time: AstroTime): Vector {
@@ -32,7 +55,7 @@ function removeRefraction(v: EnuVector, density: number): EnuVector {
   const horizontal = Math.hypot(v.east, v.north);
   if (horizontal < 1e-12) return v; // straight up/down: no refraction, azimuth undefined
   const apparentAltitude = Math.atan2(v.up, horizontal) * RAD;
-  const trueAltitude = apparentAltitude + density * InverseRefraction("normal", apparentAltitude);
+  const trueAltitude = unrefractedAltitude(apparentAltitude, density);
   const cosAlt = Math.cos(trueAltitude * DEG);
   return {
     east: (v.east / horizontal) * cosAlt,

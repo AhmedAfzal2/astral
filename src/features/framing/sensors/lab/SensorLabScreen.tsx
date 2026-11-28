@@ -33,7 +33,7 @@ export function SensorLabScreen() {
 
   const { pointing, observer, declination } = sky;
   const fieldStrength = attitude ? length(attitude.magneticField) : null;
-  const { min, max } = SENSOR_CONFIG.expectedFieldMicroTesla;
+  const { minMicroTesla: min, maxMicroTesla: max } = SENSOR_CONFIG.magnetic;
   const fieldSuspicious = fieldStrength !== null && (fieldStrength < min || fieldStrength > max);
 
   return (
@@ -60,8 +60,8 @@ export function SensorLabScreen() {
         />
         <Row
           label="magnetometer"
-          value={!attitude ? "—" : attitude.magnetometerTrusted ? "trusted" : "ignored (interference)"}
-          warn={attitude !== null && !attitude.magnetometerTrusted}
+          value={!attitude ? "—" : attitude.magneticDistrust ? `ignored (${attitude.magneticDistrust})` : "trusted"}
+          warn={attitude !== null && attitude.magneticDistrust !== null}
         />
       </Section>
 
@@ -96,11 +96,18 @@ export function SensorLabScreen() {
         <Row label="Expected Dec (lat)" value={observer ? formatDec(observer.latitude) : "—"} />
       </Section>
 
-      <Section title="Magnetic field" hint={`Earth's field is ${min}–${max} µT. Outside that = interference.`}>
+      <Section
+        title="Magnetic field"
+        hint={`Earth's field is ${min}–${max} µT. Metal changes its strength or bends its dip angle.`}
+      >
         <Row
           label="|B| (smoothed)"
           value={fieldStrength === null ? "—" : `${fieldStrength.toFixed(1)} µT`}
           warn={fieldSuspicious}
+        />
+        <Row
+          label="dip angle"
+          value={attitude?.magneticDip == null ? "—" : `${attitude.magneticDip.toFixed(1)}°`}
         />
       </Section>
 
