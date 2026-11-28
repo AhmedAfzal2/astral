@@ -1,20 +1,302 @@
 {
-  "_comment": "Logging sites: major cities (where most users live, smog/dust exposure) + popular dark-sky / mountain sites (where accuracy matters most). Coordinates are approximate (2 dp is ~1 km, finer than any forecast grid).",
+  "_comment": "Logging sites. Pakistan: deep validation region (cities for smog/dust, mountains for dark-sky use). Global: climate diversity (desert, maritime, tropical, high-latitude, mountain) and famous observatories, so the model can be trained and tested beyond Pakistan. Coordinates are approximate (2 dp is ~1 km, finer than any forecast grid). NEVER rename an existing id: stored data is keyed by it.",
+  "source_filters": {
+    "meteoblue": { "include_tags": ["pakistan"] }
+  },
   "locations": [
-    { "id": "islamabad",      "name": "Islamabad",           "lat": 33.68, "lon": 73.05, "tags": ["city", "north"] },
-    { "id": "lahore",         "name": "Lahore",              "lat": 31.52, "lon": 74.36, "tags": ["city", "punjab", "smog"] },
-    { "id": "karachi",        "name": "Karachi",             "lat": 24.86, "lon": 67.01, "tags": ["city", "coastal"] },
-    { "id": "peshawar",       "name": "Peshawar",            "lat": 34.02, "lon": 71.52, "tags": ["city", "north"] },
-    { "id": "quetta",         "name": "Quetta",              "lat": 30.18, "lon": 66.98, "tags": ["city", "balochistan"] },
-    { "id": "multan",         "name": "Multan",              "lat": 30.16, "lon": 71.52, "tags": ["city", "punjab", "dust"] },
-    { "id": "murree",         "name": "Murree",              "lat": 33.91, "lon": 73.39, "tags": ["hill", "north"] },
-    { "id": "nathia_gali",    "name": "Nathia Gali",         "lat": 34.07, "lon": 73.38, "tags": ["hill", "north"] },
-    { "id": "naran",          "name": "Naran",               "lat": 34.91, "lon": 73.65, "tags": ["mountain", "dark_sky"] },
-    { "id": "fairy_meadows",  "name": "Fairy Meadows",       "lat": 35.39, "lon": 74.59, "tags": ["mountain", "dark_sky"] },
-    { "id": "hunza",          "name": "Hunza (Karimabad)",   "lat": 36.32, "lon": 74.66, "tags": ["mountain", "dark_sky"] },
-    { "id": "skardu",         "name": "Skardu",              "lat": 35.30, "lon": 75.63, "tags": ["mountain", "dark_sky"] },
-    { "id": "deosai",         "name": "Deosai Plains",       "lat": 35.03, "lon": 75.45, "tags": ["mountain", "dark_sky"] },
-    { "id": "thar_mithi",     "name": "Thar Desert (Mithi)", "lat": 24.74, "lon": 69.80, "tags": ["desert", "dark_sky"] },
-    { "id": "gwadar",         "name": "Gwadar",              "lat": 25.12, "lon": 62.32, "tags": ["coastal", "balochistan"] }
+    {
+      "id": "islamabad",
+      "name": "Islamabad",
+      "lat": 33.68,
+      "lon": 73.05,
+      "tags": ["pakistan", "south_asia", "city", "north"]
+    },
+    {
+      "id": "lahore",
+      "name": "Lahore",
+      "lat": 31.52,
+      "lon": 74.36,
+      "tags": ["pakistan", "south_asia", "city", "punjab", "smog"]
+    },
+    {
+      "id": "karachi",
+      "name": "Karachi",
+      "lat": 24.86,
+      "lon": 67.01,
+      "tags": ["pakistan", "south_asia", "city", "coastal"]
+    },
+    {
+      "id": "peshawar",
+      "name": "Peshawar",
+      "lat": 34.02,
+      "lon": 71.52,
+      "tags": ["pakistan", "south_asia", "city", "north"]
+    },
+    {
+      "id": "quetta",
+      "name": "Quetta",
+      "lat": 30.18,
+      "lon": 66.98,
+      "tags": ["pakistan", "south_asia", "city", "balochistan"]
+    },
+    {
+      "id": "multan",
+      "name": "Multan",
+      "lat": 30.16,
+      "lon": 71.52,
+      "tags": ["pakistan", "south_asia", "city", "punjab", "dust"]
+    },
+    {
+      "id": "murree",
+      "name": "Murree",
+      "lat": 33.91,
+      "lon": 73.39,
+      "tags": ["pakistan", "south_asia", "hill", "north"]
+    },
+    {
+      "id": "nathia_gali",
+      "name": "Nathia Gali",
+      "lat": 34.07,
+      "lon": 73.38,
+      "tags": ["pakistan", "south_asia", "hill", "north"]
+    },
+    {
+      "id": "naran",
+      "name": "Naran",
+      "lat": 34.91,
+      "lon": 73.65,
+      "tags": ["pakistan", "south_asia", "mountain", "dark_sky"]
+    },
+    {
+      "id": "fairy_meadows",
+      "name": "Fairy Meadows",
+      "lat": 35.39,
+      "lon": 74.59,
+      "tags": ["pakistan", "south_asia", "mountain", "dark_sky"]
+    },
+    {
+      "id": "hunza",
+      "name": "Hunza (Karimabad)",
+      "lat": 36.32,
+      "lon": 74.66,
+      "tags": ["pakistan", "south_asia", "mountain", "dark_sky"]
+    },
+    {
+      "id": "skardu",
+      "name": "Skardu",
+      "lat": 35.3,
+      "lon": 75.63,
+      "tags": ["pakistan", "south_asia", "mountain", "dark_sky"]
+    },
+    {
+      "id": "deosai",
+      "name": "Deosai Plains",
+      "lat": 35.03,
+      "lon": 75.45,
+      "tags": ["pakistan", "south_asia", "mountain", "dark_sky"]
+    },
+    {
+      "id": "thar_mithi",
+      "name": "Thar Desert (Mithi)",
+      "lat": 24.74,
+      "lon": 69.8,
+      "tags": ["pakistan", "south_asia", "desert", "dark_sky"]
+    },
+    {
+      "id": "gwadar",
+      "name": "Gwadar",
+      "lat": 25.12,
+      "lon": 62.32,
+      "tags": ["pakistan", "south_asia", "coastal", "balochistan"]
+    },
+
+    {
+      "id": "delhi",
+      "name": "Delhi, India",
+      "lat": 28.61,
+      "lon": 77.21,
+      "tags": ["global", "south_asia", "city", "smog"]
+    },
+    {
+      "id": "hanle",
+      "name": "Hanle Observatory, Ladakh",
+      "lat": 32.78,
+      "lon": 78.96,
+      "tags": ["global", "south_asia", "mountain", "observatory", "dark_sky"]
+    },
+    {
+      "id": "gargash",
+      "name": "Iranian National Observatory",
+      "lat": 33.67,
+      "lon": 51.32,
+      "tags": ["global", "middle_east", "mountain", "observatory"]
+    },
+    {
+      "id": "wadi_rum",
+      "name": "Wadi Rum, Jordan",
+      "lat": 29.57,
+      "lon": 35.42,
+      "tags": ["global", "middle_east", "desert", "dark_sky"]
+    },
+    {
+      "id": "liwa",
+      "name": "Liwa Desert, UAE",
+      "lat": 23.13,
+      "lon": 53.77,
+      "tags": ["global", "middle_east", "desert", "dust"]
+    },
+    {
+      "id": "gobi",
+      "name": "Gobi Desert, Mongolia",
+      "lat": 43.57,
+      "lon": 104.42,
+      "tags": ["global", "east_asia", "desert", "dark_sky"]
+    },
+    {
+      "id": "xinglong",
+      "name": "Xinglong Observatory, China",
+      "lat": 40.4,
+      "lon": 117.58,
+      "tags": ["global", "east_asia", "mountain", "observatory"]
+    },
+    {
+      "id": "nobeyama",
+      "name": "Nobeyama, Japan",
+      "lat": 35.94,
+      "lon": 138.47,
+      "tags": ["global", "east_asia", "mountain", "observatory"]
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore",
+      "lat": 1.35,
+      "lon": 103.82,
+      "tags": ["global", "southeast_asia", "city", "tropical", "coastal"]
+    },
+    {
+      "id": "siding_spring",
+      "name": "Siding Spring, Australia",
+      "lat": -31.27,
+      "lon": 149.06,
+      "tags": ["global", "oceania", "mountain", "observatory", "dark_sky"]
+    },
+    {
+      "id": "tekapo",
+      "name": "Lake Tekapo, New Zealand",
+      "lat": -44.0,
+      "lon": 170.48,
+      "tags": ["global", "oceania", "mountain", "dark_sky", "maritime"]
+    },
+    {
+      "id": "mauna_kea",
+      "name": "Mauna Kea, Hawaii",
+      "lat": 19.82,
+      "lon": -155.47,
+      "tags": ["global", "oceania", "mountain", "observatory", "tropical"]
+    },
+    {
+      "id": "nairobi",
+      "name": "Nairobi, Kenya",
+      "lat": -1.29,
+      "lon": 36.82,
+      "tags": ["global", "africa", "city", "tropical"]
+    },
+    {
+      "id": "namibrand",
+      "name": "NamibRand Reserve, Namibia",
+      "lat": -25.0,
+      "lon": 16.0,
+      "tags": ["global", "africa", "desert", "dark_sky"]
+    },
+    {
+      "id": "sutherland",
+      "name": "Sutherland (SALT), South Africa",
+      "lat": -32.38,
+      "lon": 20.81,
+      "tags": ["global", "africa", "observatory", "dark_sky"]
+    },
+    {
+      "id": "oukaimeden",
+      "name": "Oukaimeden, Morocco",
+      "lat": 31.21,
+      "lon": -7.87,
+      "tags": ["global", "africa", "mountain", "observatory"]
+    },
+    {
+      "id": "la_palma",
+      "name": "Roque de los Muchachos, La Palma",
+      "lat": 28.76,
+      "lon": -17.89,
+      "tags": ["global", "europe", "mountain", "observatory", "maritime"]
+    },
+    {
+      "id": "pic_du_midi",
+      "name": "Pic du Midi, France",
+      "lat": 42.94,
+      "lon": 0.14,
+      "tags": ["global", "europe", "mountain", "observatory"]
+    },
+    {
+      "id": "galloway",
+      "name": "Galloway Forest, Scotland",
+      "lat": 55.07,
+      "lon": -4.43,
+      "tags": ["global", "europe", "maritime", "dark_sky"]
+    },
+    {
+      "id": "kiruna",
+      "name": "Kiruna, Sweden",
+      "lat": 67.86,
+      "lon": 20.23,
+      "tags": ["global", "europe", "high_latitude"]
+    },
+    {
+      "id": "kitt_peak",
+      "name": "Kitt Peak, Arizona",
+      "lat": 31.96,
+      "lon": -111.6,
+      "tags": ["global", "north_america", "mountain", "observatory", "desert"]
+    },
+    {
+      "id": "big_bend",
+      "name": "Big Bend, Texas",
+      "lat": 29.25,
+      "lon": -103.25,
+      "tags": ["global", "north_america", "desert", "dark_sky"]
+    },
+    {
+      "id": "cherry_springs",
+      "name": "Cherry Springs, Pennsylvania",
+      "lat": 41.66,
+      "lon": -77.82,
+      "tags": ["global", "north_america", "dark_sky"]
+    },
+    {
+      "id": "jasper",
+      "name": "Jasper, Canada",
+      "lat": 52.87,
+      "lon": -118.08,
+      "tags": [
+        "global",
+        "north_america",
+        "mountain",
+        "dark_sky",
+        "high_latitude"
+      ]
+    },
+    {
+      "id": "paranal",
+      "name": "Paranal, Atacama, Chile",
+      "lat": -24.63,
+      "lon": -70.4,
+      "tags": ["global", "south_america", "desert", "observatory", "dark_sky"]
+    },
+    {
+      "id": "manaus",
+      "name": "Manaus, Brazil",
+      "lat": -3.12,
+      "lon": -60.02,
+      "tags": ["global", "south_america", "city", "tropical"]
+    }
   ]
 }

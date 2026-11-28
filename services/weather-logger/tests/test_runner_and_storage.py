@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 
 from tests.conftest import json_response
-from weather_logger.config import load_locations
+from weather_logger.config import SiteConfig, load_locations
 from weather_logger.runner import run_once
 from weather_logger.sources import build_sources
 from weather_logger.storage import LocalJsonlStore, read_batch
@@ -21,7 +21,7 @@ def test_one_failing_location_does_not_stop_the_run(make_http, settings, locatio
     store = LocalJsonlStore(settings.data_dir)
     with make_http(handler) as http:
         sources = build_sources(["seven_timer_astro", "meteoblue"], http, settings)
-        summary = run_once(sources, locations, store, clock=lambda: FIXED_NOW)
+        summary = run_once(sources, SiteConfig(locations), store, clock=lambda: FIXED_NOW)
 
     s7 = summary.sources["seven_timer_astro"]
     assert (s7.ok, s7.error) == (1, 1)
@@ -47,7 +47,7 @@ def test_partitioned_path(settings):
 def test_dry_run_writes_nothing(make_http, settings, locations):
     with make_http(lambda r: json_response({})) as http:
         sources = build_sources(["open_meteo_forecast"], http, settings)
-        summary = run_once(sources, locations, store=None)
+        summary = run_once(sources, SiteConfig(locations), store=None)
     assert summary.total_ok == 2
     assert not settings.data_dir.exists()
 

@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from weather_logger import RECORD_SCHEMA_VERSION
+from weather_logger.config import SiteConfig
 from weather_logger.http import FetchError
 from weather_logger.models import (
     FetchRecord,
@@ -28,14 +29,17 @@ def make_run_id(now: datetime) -> str:
 
 def run_once(
     sources: Sequence[ForecastSource],
-    locations: Sequence[Location],
+    sites: SiteConfig,
     store: RecordStore | None,
     *,
     request_delay_s: float = 0.0,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     sleep: Callable[[float], None] = time.sleep,
 ) -> RunSummary:
-    """Fetch all sources for all locations. `store=None` means dry run (nothing written).
+    """Fetch every source for its sites. `store=None` means dry run (nothing written).
+
+    Each source only fetches the sites its filter allows (see SiteConfig.source_filters),
+    e.g. to keep a credit-limited provider to one region.
 
     One failing location or provider never stops the others; errors are recorded as data,
     which also lets us measure each provider's reliability later.
@@ -51,6 +55,12 @@ def run_once(
         if reason:
             src_summary.skipped_reason = reason
             log.info("[%s] skipped: %s", source.name, reason)
+            continue
+
+        locations = sites.locations_for(source.name)
+        if not locations:
+            src_summary.skipped_reason = "no sites match this source's filter"
+            log.info("[%s] skipped: %s", source.name, src_summary.skipped_reason)
             continue
 
         records: list[FetchRecord] = []

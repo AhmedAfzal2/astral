@@ -11,14 +11,32 @@ This service is independent of the Expo app. It shares the repo, not the code.
 
 ## Sources
 
-| Name | Provider | Key? | What it adds |
-|---|---|---|---|
-| `open_meteo_forecast` | Open-Meteo Forecast API | No | Cloud total/low/mid/high, humidity, dew point, wind, visibility, from ECMWF, GFS, ICON and GEM side by side |
-| `open_meteo_air_quality` | Open-Meteo Air Quality (CAMS) | No | Aerosol optical depth, dust, PM2.5/PM10 (smog/haze) |
-| `seven_timer_astro` | 7Timer! ASTRO | No | Seeing and transparency indices (GFS-based, 3-hourly) |
-| `meteoblue` | meteoblue Free Weather API | Yes | Independent cloud forecast (skipped if no key) |
+| Name                     | Provider                      | Key? | What it adds                                                                                                |
+| ------------------------ | ----------------------------- | ---- | ----------------------------------------------------------------------------------------------------------- |
+| `open_meteo_forecast`    | Open-Meteo Forecast API       | No   | Cloud total/low/mid/high, humidity, dew point, wind, visibility, from ECMWF, GFS, ICON and GEM side by side |
+| `open_meteo_air_quality` | Open-Meteo Air Quality (CAMS) | No   | Aerosol optical depth, dust, PM2.5/PM10 (smog/haze)                                                         |
+| `seven_timer_astro`      | 7Timer! ASTRO                 | No   | Seeing and transparency indices (GFS-based, 3-hourly)                                                       |
+| `meteoblue`              | meteoblue Free Weather API    | Yes  | Independent cloud forecast (skipped if no key)                                                              |
 
 Open-Meteo data is CC-BY 4.0: credit "Weather data by Open-Meteo.com" wherever it is shown.
+
+## Sites
+
+`src/weather_logger/resources/locations.json` lists 41 sites:
+
+- **15 in Pakistan** (tag `pakistan`): the deep-validation region. Cities cover smog and dust;
+  mountain sites cover the places astrophotographers actually go.
+- **26 worldwide** (tag `global`): a spread of climates (desert, maritime, tropical,
+  high-latitude, mountain) and well-known observatories, so the model can be trained and
+  tested beyond Pakistan, including leave-one-region-out evaluation.
+
+Each site has tags for region (`europe`, `south_america`, ...) and type (`desert`,
+`observatory`, `city`, ...). Use them to select sites: `run --tags observatory`.
+
+`source_filters` limits a source to sites with certain tags. meteoblue is limited to
+`pakistan` because its free credits are limited. Sources not listed fetch every site.
+
+To add a site, append an entry with a new unique `id`. Never rename or reuse an existing `id`.
 
 ## Setup (local)
 
@@ -37,7 +55,7 @@ cp .env.example .env       # Windows: copy .env.example .env   (then add your ke
 
 ```bash
 python -m weather_logger list-sources
-python -m weather_logger list-locations
+python -m weather_logger list-locations                           # add --tags pakistan to filter
 python -m weather_logger run --dry-run -v                         # fetch, don't write
 python -m weather_logger run --sources seven_timer_astro --locations islamabad
 python -m weather_logger run                                      # everything -> ./data
