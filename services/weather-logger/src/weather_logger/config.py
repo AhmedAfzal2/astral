@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
@@ -92,8 +92,26 @@ def load_settings(
     return settings
 
 
-def load_locations(path: Path | None = None) -> list[Location]:
-    """Load locations from a JSON file, or the bundled default list when path is None."""
+@dataclass(frozen=True, slots=True)
+class SiteConfig:
+    """Everything in a locations file: the sites, plus optional per-source tag filters.
+
+    source_filters maps a source name to the tags it is limited to. A source fetches a site
+    only if the site has at least one of those tags. Sources not listed fetch every site.
+    """
+
+    locations: list[Location]
+    source_filters: dict[str, frozenset[str]] = field(default_factory=dict)
+
+    def locations_for(self, source_name: str) -> list[Location]:
+        wanted = self.source_filters.get(source_name)
+        if not wanted:
+            return list(self.locations)
+        return [loc for loc in self.locations if wanted & set(loc.tags)]
+
+
+def load_site_config(path: Path | None = None) -> SiteConfig:
+    """Load a locations file (the bundled default when path is None)."""
     try:
         if path is None:
             text = (
@@ -105,6 +123,10 @@ def load_locations(path: Path | None = None) -> list[Location]:
             text = path.read_text(encoding="utf-8")
         raw = json.loads(text)
         locations = [Location.from_dict(item) for item in raw["locations"]]
+        filters = {
+            str(source): frozenset(str(t) for t in spec["include_tags"])
+            for source, spec in raw.get("source_filters", {}).items()
+        }
     except FileNotFoundError as exc:
         raise ConfigError(f"Locations file not found: {path}") from exc
     except (KeyError, TypeError, ValueError) as exc:
@@ -114,4 +136,16 @@ def load_locations(path: Path | None = None) -> list[Location]:
     duplicates = {i for i in ids if ids.count(i) > 1}
     if duplicates:
         raise ConfigError(f"Duplicate location ids: {sorted(duplicates)}")
-    return locations
+
+    all_tags = {t for loc in locations for t in loc.tags}
+    for source, tags in filters.items():
+        if not tags & all_tags:
+            raise ConfigError(
+                f"source_filters[{source!r}] matches no location (tags {sorted(tags)})"
+            )
+    return SiteConfig(locations=locations, source_filters=filters)
+
+
+def load_locations(path: Path | None = None) -> list[Location]:
+    """Just the sites, ignoring filters (kept for convenience and backwards compatibility)."""
+    return load_site_config(path).locations
