@@ -16,6 +16,7 @@ export {
   computeSkyPointing,
 } from "./math/pointing";
 export { horizontalToEquatorial, localSiderealTime } from "./math/equatorial";
+export { formatDec, formatRA, type Precision } from "./format";
 export type {
   EquatorialCoordinates,
   EquatorialPointing,

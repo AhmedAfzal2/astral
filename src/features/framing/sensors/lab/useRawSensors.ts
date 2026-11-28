@@ -19,7 +19,6 @@ export type RawSensorSnapshot = {
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 const EMPTY_CHANNEL: Channel = { value: ZERO, hz: 0 };
 
-/** Starting value before any sensor sample arrives. */
 export const EMPTY_RAW_SNAPSHOT: RawSensorSnapshot = {
   accelerometer: EMPTY_CHANNEL,
   gyroscope: EMPTY_CHANNEL,
@@ -83,7 +82,6 @@ export function useRawSensors(enabled = true, intervalMs = SENSOR_CONFIG.sampleI
       }),
     );
 
-    // Measured sample rate, refreshed once per second.
     const rateTimer = setInterval(() => {
       (Object.keys(counts) as (keyof typeof counts)[]).forEach((key) => {
         update({ [key]: { ...snapshot.current[key], hz: counts[key] } });

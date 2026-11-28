@@ -54,7 +54,6 @@ export function computeEquatorialPointing(
   };
 }
 
-/** Both coordinate systems at once. */
 export function computeSkyPointing(
   attitude: DeviceAttitude,
   declinationDeg: number,

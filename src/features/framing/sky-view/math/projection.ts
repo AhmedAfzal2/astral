@@ -7,13 +7,17 @@
 
 export type ImagePoint = { x: number; y: number };
 
-/** Position of (ra, dec) on an image of size width × height. */
 export function skyToImagePoint(ra: number, dec: number, width: number, height: number): ImagePoint {
   "worklet";
   return {
     x: (1 - ra / 24) * width,
     y: ((90 - dec) / 180) * height,
   };
+}
+
+export function clamp(value: number, min: number, max: number): number {
+  "worklet";
+  return Math.min(max, Math.max(min, value));
 }
 
 /** Wraps `value` into [0, period). */

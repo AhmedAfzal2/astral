@@ -19,7 +19,7 @@ export function useSkyPointing(options: PointingHookOptions<SkyPointing> = {}) {
     /** Always-current value, for reading inside callbacks/animations. */
     latest,
     observer: location.observer,
-    /** null = not known yet; 0 is used meanwhile (error = local declination, ~2–3° in Pakistan). */
+    /** null until known (0° is used meanwhile). */
     declination: location.declination,
     /** Raw attitude stream, mainly for diagnostics. */
     attitude: attitude.latest,

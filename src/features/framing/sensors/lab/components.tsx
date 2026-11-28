@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { Vec3 } from "../types";
-import { fixed } from "./format";
 
 /** Red-on-black palette keeps night vision intact when testing outdoors. */
 
@@ -27,9 +26,9 @@ export function Row({ label, value, warn = false }: { label: string; value: stri
 export function VectorRows({ v, digits = 2 }: { v: Vec3; digits?: number }) {
   return (
     <>
-      <Row label="x" value={fixed(v.x, digits)} />
-      <Row label="y" value={fixed(v.y, digits)} />
-      <Row label="z" value={fixed(v.z, digits)} />
+      <Row label="x" value={v.x.toFixed(digits)} />
+      <Row label="y" value={v.y.toFixed(digits)} />
+      <Row label="z" value={v.z.toFixed(digits)} />
     </>
   );
 }

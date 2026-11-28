@@ -1,8 +1,6 @@
 import type { Vec3 } from "../types";
 import type { DeviceAttitude } from "./orientation";
-import { cross, dot, length, normalize, scale, sub, vec3 } from "./vector";
-
-const add = (a: Vec3, b: Vec3): Vec3 => vec3(a.x + b.x, a.y + b.y, a.z + b.z);
+import { add, cross, dot, length, normalize, scale, sub } from "./vector";
 
 /**
  * Gyroscope + gravity + magnetometer sensor fusion (Mahony-style complementary filter).
@@ -13,13 +11,11 @@ const add = (a: Vec3, b: Vec3): Vec3 => vec3(a.x + b.x, a.y + b.y, a.z + b.z);
  * - Stillness detection: while the phone is still, gravity is a clean reference, so tilt is
  *   corrected fast (quick settling) and the gyro bias is learned. While moving, corrections
  *   are gentle (smooth motion) and bias learning pauses (handling can't corrupt it).
- *
- * Pure math, no React/Expo: can be tested with synthetic data.
  */
 
 export type FusionState = {
   attitude: DeviceAttitude;
-  /** Estimated gyroscope bias in rad/s (device frame). Subtracted from readings. */
+  /** Estimated gyroscope bias in rad/s (device frame). */
   gyroBias: Vec3;
   /** How long the phone has been continuously still, in seconds. */
   stillSeconds: number;
@@ -32,7 +28,7 @@ export type FusionGains = {
   stillTiltGain: number;
   /** Heading (magnetometer) correction speed while still (1/s). Moderate: the magnetometer is noisy. */
   stillHeadingGain: number;
-  /** How fast the gyro bias is learned while still (1/s²). Small. */
+  /** How fast the gyro bias is learned while still (1/s²). */
   biasGain: number;
   /** Rotation rate below which the phone counts as still (rad/s). */
   stillRateThreshold: number;
@@ -53,7 +49,6 @@ export function initFusion(attitude: DeviceAttitude): FusionState {
   return { attitude, gyroBias: ZERO, stillSeconds: 0 };
 }
 
-/** True when the filter currently treats the phone as still. */
 export function isStill(state: FusionState, gains: FusionGains): boolean {
   return state.stillSeconds >= gains.stillDurationSeconds;
 }

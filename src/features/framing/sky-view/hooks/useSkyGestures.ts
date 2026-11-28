@@ -2,7 +2,7 @@ import { usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-n
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { SKY_VIEW_CONFIG } from "../config";
-import { wrap } from "../math/projection";
+import { clamp, wrap } from "../math/projection";
 
 type Params = {
   ra: SharedValue<number>;
@@ -11,16 +11,11 @@ type Params = {
   /** Degrees of sky across the screen width (zoom). */
   fieldOfView: SharedValue<number>;
   screenWidth: number;
-  /** Called (on the JS thread) when a finger drag starts. The screen switches to manual mode. */
+  /** Called (on the JS thread) when a finger drag starts. */
   onDragStart: () => void;
   /** Called (on the JS thread) when the finger lifts after a drag. */
   onDragEnd: () => void;
 };
-
-function clamp(value: number, min: number, max: number): number {
-  "worklet";
-  return Math.min(max, Math.max(min, value));
-}
 
 /**
  * Stellarium-style gestures:

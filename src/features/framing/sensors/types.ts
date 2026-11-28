@@ -46,7 +46,6 @@ export type EquatorialPointing = EquatorialCoordinates & {
   timestamp: number;
 };
 
-/** Both coordinate systems together. */
 export type SkyPointing = HorizontalPointing & EquatorialPointing;
 
 export type SensorStatus =

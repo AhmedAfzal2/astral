@@ -3,7 +3,12 @@ import { useWindowDimensions, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSharedValue, withTiming } from "react-native-reanimated";
-import { type EquatorialPointing, useEquatorialPointing } from "@/features/framing/sensors";
+import {
+  type EquatorialPointing,
+  formatDec,
+  formatRA,
+  useEquatorialPointing,
+} from "@/features/framing/sensors";
 import { Crosshair, Readout } from "./components/Crosshair";
 import { ModeToggle, type SkyViewMode } from "./components/ModeToggle";
 import { SkyImageLayer } from "./components/SkyImageLayer";
@@ -77,7 +82,6 @@ export function SkyViewScreen() {
     [ra, dec, positionAngle],
   );
 
-  // Sensors run only while this screen is visible (and the app is in the foreground).
   const isFocused = useIsFocused();
   const { status, pointing } = useEquatorialPointing({ onPointing, enabled: isFocused });
   const gesture = useSkyGestures({
@@ -113,7 +117,7 @@ export function SkyViewScreen() {
             lines={
               hasPosition
                 ? [
-                    `RA ${formatHours(readout.ra)}   Dec ${formatDegrees(readout.dec)}`,
+                    `RA ${formatRA(readout.ra, "minutes")}   Dec ${formatDec(readout.dec, "minutes")}`,
                     `${mode === "sensors" ? "Sensors" : "Manual"} · FOV ${readout.fieldOfView.toFixed(1)}°`,
                   ]
                 : [`Waiting for sensors… (${status})`]
@@ -144,16 +148,4 @@ function useReadout(
     return () => clearInterval(id);
   }, [ra, dec, fieldOfView]);
   return readout;
-}
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-function formatHours(hours: number): string {
-  const totalMinutes = Math.round(hours * 60);
-  return `${pad(Math.floor(totalMinutes / 60) % 24)}h ${pad(totalMinutes % 60)}m`;
-}
-
-function formatDegrees(deg: number): string {
-  const totalMinutes = Math.round(Math.abs(deg) * 60);
-  return `${deg < 0 ? "-" : "+"}${pad(Math.floor(totalMinutes / 60))}° ${pad(totalMinutes % 60)}′`;
 }

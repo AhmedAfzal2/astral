@@ -11,7 +11,6 @@ export function Crosshair() {
   );
 }
 
-/** Small text panel at the bottom of the screen. */
 export function Readout({ lines }: { lines: string[] }) {
   return (
     <View className="absolute bottom-10 left-4 right-4 bg-black/70 rounded-xl p-3" pointerEvents="none">

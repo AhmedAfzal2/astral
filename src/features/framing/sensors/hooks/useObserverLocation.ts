@@ -72,7 +72,6 @@ export function useObserverLocation(enabled = true): ObserverState {
         return;
       }
 
-      // Declination: independent of our own location requests.
       Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
         // trueHeading is -1 until the OS knows the location.
         if (trueHeading < 0 || magHeading < 0) return;
@@ -91,12 +90,10 @@ export function useObserverLocation(enabled = true): ObserverState {
           // No compass heading available: declination stays null (0° is used meanwhile).
         });
 
-      // Fast path: whatever the OS already knows.
       Location.getLastKnownPositionAsync()
         .then((location) => applyFix(location, false))
         .catch(() => {});
 
-      // Slow path: a fresh fix, in the background.
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
         .then((location) => applyFix(location, true))
         .catch(() => {});

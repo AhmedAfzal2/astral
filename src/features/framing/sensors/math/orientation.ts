@@ -8,7 +8,6 @@ import { cross, dot, normalize, scale, vec3 } from "./vector";
  */
 export type DeviceAttitude = { east: Vec3; north: Vec3; up: Vec3 };
 
-/** Device-frame directions we care about. */
 export const DEVICE_AXES = {
   /** The back camera looks out of the back of the phone: -z. */
   backCamera: vec3(0, 0, -1),
@@ -81,7 +80,6 @@ export function horizontalRoll(boresight: EnuVector, screenUp: EnuVector): numbe
   return wrap360(Math.atan2(along(screenUp, towardAzimuth), along(screenUp, towardZenith)) * RAD);
 }
 
-/** Converts an ENU direction to azimuth/altitude in degrees. */
 export function enuToHorizontal(v: EnuVector): HorizontalCoordinates {
   return {
     azimuth: wrap360(Math.atan2(v.east, v.north) * RAD),

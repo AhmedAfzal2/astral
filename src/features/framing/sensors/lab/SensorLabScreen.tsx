@@ -7,7 +7,7 @@ import { useSkyPointing } from "../hooks/useSkyPointing";
 import { localSiderealTime } from "../math/equatorial";
 import { length } from "../math/vector";
 import { Row, Section, VectorRows } from "./components";
-import { fixed, formatDec, formatRA } from "./format";
+import { formatDec, formatRA } from "../format";
 import { EMPTY_RAW_SNAPSHOT, useRawSensors } from "./useRawSensors";
 import { useStability } from "./useStability";
 
@@ -18,7 +18,6 @@ import { useStability } from "./useStability";
 export function SensorLabScreen() {
   const [fusion, setFusion] = useState<boolean>(SENSOR_CONFIG.fusion.enabled);
   const stability = useStability();
-  // Sensors run only while this screen is visible (and the app is in the foreground).
   const isFocused = useIsFocused();
   const sky = useSkyPointing({ fusion, onPointing: stability.record, enabled: isFocused });
   const raw = useRawSensors(isFocused);
@@ -43,11 +42,11 @@ export function SensorLabScreen() {
         <Row label="pipeline" value={sky.status} warn={sky.status !== "ready"} />
         <Row
           label="location"
-          value={observer ? `${fixed(observer.latitude, 4)}, ${fixed(observer.longitude, 4)}` : "—"}
+          value={observer ? `${observer.latitude.toFixed(4)}, ${observer.longitude.toFixed(4)}` : "—"}
         />
         <Row
           label="declination"
-          value={declination === null ? "unknown (using 0°)" : `${fixed(declination, 2)}°`}
+          value={declination === null ? "unknown (using 0°)" : `${declination.toFixed(2)}°`}
           warn={declination === null}
         />
         <Row
@@ -70,9 +69,9 @@ export function SensorLabScreen() {
         title="Stability"
         hint="Hold the phone still. σ = typical wobble over the last 2 s. Compare fusion ON vs OFF."
       >
-        <Row label="Azimuth σ" value={wobble ? `±${fixed(wobble.azimuth, 3)}°` : "—"} />
-        <Row label="Altitude σ" value={wobble ? `±${fixed(wobble.altitude, 3)}°` : "—"} />
-        <Row label="Dec σ" value={wobble ? `±${fixed(wobble.dec, 3)}°` : "—"} />
+        <Row label="Azimuth σ" value={wobble ? `±${wobble.azimuth.toFixed(3)}°` : "—"} />
+        <Row label="Altitude σ" value={wobble ? `±${wobble.altitude.toFixed(3)}°` : "—"} />
+        <Row label="Dec σ" value={wobble ? `±${wobble.dec.toFixed(3)}°` : "—"} />
         <Pressable onPress={toggleFusion} className="mt-2 bg-red-950 rounded-xl py-2 items-center">
           <Text className="text-red-400 font-bold">
             Fusion: {fusion ? "ON" : "OFF"} — tap to switch
@@ -83,10 +82,10 @@ export function SensorLabScreen() {
       <Section title="Sky pointing (back camera)" hint="RA/Dec are J2000. PA = screen-top angle, north → east.">
         <Row label="RA" value={pointing ? formatRA(pointing.ra) : "—"} />
         <Row label="Dec" value={pointing ? formatDec(pointing.dec) : "—"} />
-        <Row label="Position angle" value={pointing ? `${fixed(pointing.positionAngle, 1)}°` : "—"} />
-        <Row label="Azimuth (true)" value={pointing ? `${fixed(pointing.azimuth, 1)}°` : "—"} />
-        <Row label="Altitude" value={pointing ? `${fixed(pointing.altitude, 1)}°` : "—"} />
-        <Row label="Roll" value={pointing ? `${fixed(pointing.roll, 1)}°` : "—"} />
+        <Row label="Position angle" value={pointing ? `${pointing.positionAngle.toFixed(1)}°` : "—"} />
+        <Row label="Azimuth (true)" value={pointing ? `${pointing.azimuth.toFixed(1)}°` : "—"} />
+        <Row label="Altitude" value={pointing ? `${pointing.altitude.toFixed(1)}°` : "—"} />
+        <Row label="Roll" value={pointing ? `${pointing.roll.toFixed(1)}°` : "—"} />
       </Section>
 
       <Section
@@ -100,7 +99,7 @@ export function SensorLabScreen() {
       <Section title="Magnetic field" hint={`Earth's field is ${min}–${max} µT. Outside that = interference.`}>
         <Row
           label="|B| (smoothed)"
-          value={fieldStrength === null ? "—" : `${fixed(fieldStrength, 1)} µT`}
+          value={fieldStrength === null ? "—" : `${fieldStrength.toFixed(1)} µT`}
           warn={fieldSuspicious}
         />
       </Section>
@@ -110,7 +109,7 @@ export function SensorLabScreen() {
         hint="Leave the phone still, reset, wait 5 min. Degrees accumulated = drift."
       >
         <VectorRows v={rawSnapshot.gyroDrift} />
-        <Row label="elapsed" value={`${fixed(rawSnapshot.gyroDriftSeconds, 0)} s`} />
+        <Row label="elapsed" value={`${rawSnapshot.gyroDriftSeconds.toFixed(0)} s`} />
         <Pressable onPress={raw.resetDrift} className="mt-2 bg-red-950 rounded-xl py-2 items-center">
           <Text className="text-red-400 font-bold">Reset</Text>
         </Pressable>
@@ -129,7 +128,6 @@ export function SensorLabScreen() {
   );
 }
 
-/** Current time, refreshed every `intervalMs`. */
 function useNow(intervalMs: number): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
