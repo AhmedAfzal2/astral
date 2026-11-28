@@ -32,6 +32,11 @@ export const SENSOR_CONFIG = {
     /** Gyro gaps longer than this (e.g. app paused) are skipped instead of integrated. */
     maxStepSeconds: 0.2,
   },
+  /**
+   * Remove atmospheric refraction before converting to RA/Dec (objects near the horizon
+   * appear up to ~0.5° higher than they are). Azimuth/altitude outputs are unaffected.
+   */
+  refraction: true,
   /** If no valid sensor data arrives within this time, status becomes "no-data". */
   noDataTimeoutMs: 3000,
   /** Normal Earth magnetic field strength range in µT. Outside it, expect interference. */

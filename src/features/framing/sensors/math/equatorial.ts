@@ -1,5 +1,7 @@
 import {
+  Atmosphere,
   EquatorFromVector,
+  InverseRefraction,
   MakeTime,
   Observer,
   RotateVector,
@@ -8,8 +10,12 @@ import {
   Vector,
   type AstroTime,
 } from "astronomy-engine";
+import { SENSOR_CONFIG } from "../config";
 import type { EnuVector, EquatorialCoordinates, ObserverLocation } from "../types";
 import { DEG, RAD, wrap360 } from "./angles";
+
+/** Small step used to carry the screen-up direction through the refraction correction. */
+const UP_PROBE = 1e-3;
 
 /** Astronomy Engine's horizontal frame is x = north, y = west, z = zenith. */
 function enuToAstronomyHorizontal(v: EnuVector, time: AstroTime): Vector {
@@ -17,11 +23,31 @@ function enuToAstronomyHorizontal(v: EnuVector, time: AstroTime): Vector {
 }
 
 /**
+ * Removes atmospheric refraction from an apparent (seen) direction: objects appear higher
+ * than they really are (~0.5° at the horizon, ~0.03° at 30°). Azimuth is unchanged.
+ *
+ * @param density Air density relative to sea level (thinner air at altitude bends less).
+ */
+function removeRefraction(v: EnuVector, density: number): EnuVector {
+  const horizontal = Math.hypot(v.east, v.north);
+  if (horizontal < 1e-12) return v; // straight up/down: no refraction, azimuth undefined
+  const apparentAltitude = Math.atan2(v.up, horizontal) * RAD;
+  const trueAltitude = apparentAltitude + density * InverseRefraction("normal", apparentAltitude);
+  const cosAlt = Math.cos(trueAltitude * DEG);
+  return {
+    east: (v.east / horizontal) * cosAlt,
+    north: (v.north / horizontal) * cosAlt,
+    up: Math.sin(trueAltitude * DEG),
+  };
+}
+
+/**
  * Converts where the camera points (and which way is "up" on the screen)
  * from the local sky to J2000 RA/Dec.
  *
- * Both inputs must already be referenced to TRUE north. Atmospheric refraction is ignored;
- * it is well under the sensors' accuracy except very close to the horizon.
+ * Both inputs must already be referenced to TRUE north. They describe where things
+ * APPEAR; atmospheric refraction is removed first (unless disabled), using a standard
+ * atmosphere scaled to the observer's elevation.
  *
  * @param boresight Direction the camera looks.
  * @param screenUp Direction of the top edge of the screen.
@@ -31,7 +57,29 @@ export function horizontalToEquatorial(
   screenUp: EnuVector,
   observer: ObserverLocation,
   date: Date,
+  { refraction = SENSOR_CONFIG.refraction }: { refraction?: boolean } = {},
 ): EquatorialCoordinates {
+  if (refraction) {
+    const density = Atmosphere(Math.max(0, observer.height)).density;
+    const trueCenter = removeRefraction(boresight, density);
+    // Carry screen-up through the same correction: the direction from the corrected center
+    // to a corrected point slightly "up" the screen.
+    const probe = removeRefraction(
+      {
+        east: boresight.east + UP_PROBE * screenUp.east,
+        north: boresight.north + UP_PROBE * screenUp.north,
+        up: boresight.up + UP_PROBE * screenUp.up,
+      },
+      density,
+    );
+    boresight = trueCenter;
+    screenUp = {
+      east: probe.east - trueCenter.east,
+      north: probe.north - trueCenter.north,
+      up: probe.up - trueCenter.up,
+    };
+  }
+
   const time = MakeTime(date);
   const rotation = Rotation_HOR_EQJ(
     time,
