@@ -2,6 +2,7 @@ import { Accelerometer, Gyroscope, Magnetometer } from "expo-sensors";
 import { useCallback, useEffect, useRef } from "react";
 import { SENSOR_CONFIG } from "../config";
 import { RAD } from "../math/angles";
+import { useAppActive } from "../hooks/useAppActive";
 import type { Vec3 } from "../types";
 
 type Channel = { value: Vec3; hz: number };
@@ -27,16 +28,24 @@ export const EMPTY_RAW_SNAPSHOT: RawSensorSnapshot = {
   gyroDriftSeconds: 0,
 };
 
-/** Diagnostics only: raw readings, measured sample rates, and gyro drift. */
-export function useRawSensors(intervalMs = SENSOR_CONFIG.sampleIntervalMs) {
+/**
+ * Diagnostics only: raw readings, measured sample rates, and gyro drift.
+ * @param enabled Set false to pause (e.g. screen not focused). Also pauses in the background.
+ */
+export function useRawSensors(enabled = true, intervalMs = SENSOR_CONFIG.sampleIntervalMs) {
   const snapshot = useRef<RawSensorSnapshot>(EMPTY_RAW_SNAPSHOT);
   const drift = useRef({ angle: ZERO, start: 0, lastTimestamp: 0 });
+
+  const appActive = useAppActive();
+  const active = enabled && appActive;
 
   const resetDrift = useCallback(() => {
     drift.current = { angle: ZERO, start: 0, lastTimestamp: 0 };
   }, []);
 
   useEffect(() => {
+    if (!active) return;
+
     // Replace (never mutate) the snapshot so throttled UI copies see a new object.
     const update = (patch: Partial<RawSensorSnapshot>) => {
       snapshot.current = { ...snapshot.current, ...patch };
@@ -53,15 +62,19 @@ export function useRawSensors(intervalMs = SENSOR_CONFIG.sampleIntervalMs) {
     });
 
     // Integrate gyro rate × time (rad/s × s) to measure drift. Timestamps are in seconds.
+    // The first sample after (re)subscribing only sets the time base, so a pause
+    // is never integrated as one huge step.
+    let firstSample = true;
     subs.push(
       Gyroscope.addListener(({ x, y, z, timestamp }) => {
         const d = drift.current;
         if (d.lastTimestamp === 0) {
           d.start = timestamp;
-        } else {
+        } else if (!firstSample) {
           const dt = timestamp - d.lastTimestamp;
           d.angle = { x: d.angle.x + x * dt, y: d.angle.y + y * dt, z: d.angle.z + z * dt };
         }
+        firstSample = false;
         d.lastTimestamp = timestamp;
         update({
           gyroDrift: { x: d.angle.x * RAD, y: d.angle.y * RAD, z: d.angle.z * RAD },
@@ -82,7 +95,7 @@ export function useRawSensors(intervalMs = SENSOR_CONFIG.sampleIntervalMs) {
       clearInterval(rateTimer);
       subs.forEach((s) => s.remove());
     };
-  }, [intervalMs]);
+  }, [intervalMs, active]);
 
   return { snapshot, resetDrift };
 }

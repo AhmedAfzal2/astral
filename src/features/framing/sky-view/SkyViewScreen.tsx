@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { useIsFocused } from "expo-router";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { type EquatorialPointing, useEquatorialPointing } from "@/features/framing/sensors";
@@ -76,7 +77,9 @@ export function SkyViewScreen() {
     [ra, dec, positionAngle],
   );
 
-  const { status, pointing } = useEquatorialPointing({ onPointing });
+  // Sensors run only while this screen is visible (and the app is in the foreground).
+  const isFocused = useIsFocused();
+  const { status, pointing } = useEquatorialPointing({ onPointing, enabled: isFocused });
   const gesture = useSkyGestures({
     ra,
     dec,

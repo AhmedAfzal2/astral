@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import { wrap180 } from "../math/angles";
 import type { ObserverLocation, SensorStatus } from "../types";
+import { useAppActive } from "./useAppActive";
 
 export type ObserverState = {
   status: SensorStatus;
@@ -34,15 +35,22 @@ function toObserver({ coords }: Location.LocationObject): ObserverLocation {
  * 2. A fresh fix is requested in the background and replaces it when it arrives
  *    (indoors this can take long or never happen).
  * 3. Declination comes from the compass heading stream, independent of both.
+ *
+ * @param enabled Set false to pause GPS/heading (e.g. screen not focused). Also pauses
+ *   automatically in the background. The last known values are kept while paused.
  */
-export function useObserverLocation(): ObserverState {
+export function useObserverLocation(enabled = true): ObserverState {
   const [state, setState] = useState<ObserverState>({
     status: "initializing",
     observer: null,
     declination: null,
   });
+  const appActive = useAppActive();
+  const active = enabled && appActive;
 
   useEffect(() => {
+    if (!active) return;
+
     let cancelled = false;
     let headingSub: Location.LocationSubscription | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -104,7 +112,7 @@ export function useObserverLocation(): ObserverState {
       clearTimeout(timeout);
       headingSub?.remove();
     };
-  }, []);
+  }, [active]);
 
   return state;
 }

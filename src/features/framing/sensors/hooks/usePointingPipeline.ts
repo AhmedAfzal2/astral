@@ -27,16 +27,23 @@ export type PointingHookOptions<T> = {
   publishIntervalMs?: number;
   /** Gyroscope sensor fusion on/off (default from config). */
   fusion?: boolean;
+  /**
+   * Set false to pause sensors and GPS (e.g. `useIsFocused()` from the router). Default true.
+   * They also pause automatically while the app is in the background.
+   */
+  enabled?: boolean;
 };
 
 function usePointingPipeline({
   fusion,
+  enabled,
   onSample,
 }: {
   fusion?: boolean;
+  enabled?: boolean;
   onSample: (sample: PipelineSample) => void;
 }) {
-  const location = useObserverLocation();
+  const location = useObserverLocation(enabled);
   const locationRef = useRef(location);
   const onSampleRef = useRef(onSample);
 
@@ -58,7 +65,7 @@ function usePointingPipeline({
     });
   }, []);
 
-  const attitude = useDeviceAttitude({ onSample: handleAttitude, fusion });
+  const attitude = useDeviceAttitude({ onSample: handleAttitude, fusion, enabled });
   return { attitude, location };
 }
 
@@ -72,6 +79,7 @@ export function usePointingOutput<T>(
     onPointing,
     publishIntervalMs = SENSOR_CONFIG.publishIntervalMs,
     fusion,
+    enabled,
   }: PointingHookOptions<T>,
 ) {
   const latest = useRef<T | null>(null);
@@ -91,7 +99,7 @@ export function usePointingOutput<T>(
     [select],
   );
 
-  const { attitude, location } = usePointingPipeline({ fusion, onSample: handleSample });
+  const { attitude, location } = usePointingPipeline({ fusion, enabled, onSample: handleSample });
   const pointing = useRefSnapshot(latest, null, publishIntervalMs);
 
   return { latest, pointing, attitude, location };

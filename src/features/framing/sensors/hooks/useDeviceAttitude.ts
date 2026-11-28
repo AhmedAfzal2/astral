@@ -5,6 +5,7 @@ import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion"
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
 import { length, lowPass, normalize, scale, sub, vec3 } from "../math/vector";
 import type { SensorStatus, Vec3 } from "../types";
+import { useAppActive } from "./useAppActive";
 
 export type AttitudeSample = {
   attitude: DeviceAttitude;
@@ -28,6 +29,11 @@ type Options = {
   sampleIntervalMs?: number;
   /** Use gyroscope fusion when a gyroscope exists. Falls back automatically if it doesn't. */
   fusion?: boolean;
+  /**
+   * Set false to pause all sensor subscriptions (e.g. screen not focused). Default true.
+   * Sensors also pause automatically while the app is in the background.
+   */
+  enabled?: boolean;
 };
 
 async function isAvailable(sensor: { isAvailableAsync(): Promise<boolean> }) {
@@ -55,16 +61,22 @@ export function useDeviceAttitude({
   onSample,
   sampleIntervalMs = SENSOR_CONFIG.sampleIntervalMs,
   fusion = SENSOR_CONFIG.fusion.enabled,
+  enabled = true,
 }: Options = {}) {
   const [status, setStatus] = useState<SensorStatus>("initializing");
   const latest = useRef<AttitudeSample | null>(null);
   const onSampleRef = useRef(onSample);
+  const appActive = useAppActive();
+  const active = enabled && appActive;
 
   useEffect(() => {
     onSampleRef.current = onSample;
   }, [onSample]);
 
   useEffect(() => {
+    // Paused: no subscriptions at all. Status and `latest` keep their last values.
+    if (!active) return;
+
     let cancelled = false;
     // Raw readings feed the fusion filter (it smooths by itself; pre-smoothing adds lag).
     // Smoothed readings are used when fusion is off and for diagnostics.
@@ -179,7 +191,7 @@ export function useDeviceAttitude({
       clearTimeout(watchdog);
       subscriptions.forEach((s) => s.remove());
     };
-  }, [sampleIntervalMs, fusion]);
+  }, [sampleIntervalMs, fusion, active]);
 
   return { status, latest };
 }

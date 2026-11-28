@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text } from "react-native";
 import { SENSOR_CONFIG } from "../config";
@@ -17,8 +18,10 @@ import { useStability } from "./useStability";
 export function SensorLabScreen() {
   const [fusion, setFusion] = useState<boolean>(SENSOR_CONFIG.fusion.enabled);
   const stability = useStability();
-  const sky = useSkyPointing({ fusion, onPointing: stability.record });
-  const raw = useRawSensors();
+  // Sensors run only while this screen is visible (and the app is in the foreground).
+  const isFocused = useIsFocused();
+  const sky = useSkyPointing({ fusion, onPointing: stability.record, enabled: isFocused });
+  const raw = useRawSensors(isFocused);
   const rawSnapshot = useRefSnapshot(raw.snapshot, EMPTY_RAW_SNAPSHOT, SENSOR_CONFIG.publishIntervalMs);
   const attitude = useRefSnapshot(sky.attitude, null, SENSOR_CONFIG.publishIntervalMs);
   const wobble = useRefSnapshot(stability.stats, null, SENSOR_CONFIG.publishIntervalMs);
