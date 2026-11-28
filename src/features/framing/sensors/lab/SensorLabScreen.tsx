@@ -53,6 +53,10 @@ export function SensorLabScreen() {
           warn={fusion && attitude !== null && !attitude.fused}
         />
         <Row
+          label="still"
+          value={!attitude || attitude.still === null ? "—" : attitude.still ? "yes (fast settling)" : "no (moving)"}
+        />
+        <Row
           label="magnetometer"
           value={!attitude ? "—" : attitude.magnetometerTrusted ? "trusted" : "ignored (interference)"}
           warn={attitude !== null && !attitude.magnetometerTrusted}

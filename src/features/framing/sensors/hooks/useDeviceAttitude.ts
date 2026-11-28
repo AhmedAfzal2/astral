@@ -1,7 +1,7 @@
 import { DeviceMotion, Gyroscope, Magnetometer } from "expo-sensors";
 import { useEffect, useRef, useState } from "react";
 import { SENSOR_CONFIG } from "../config";
-import { type FusionState, fuseStep, initFusion } from "../math/fusion";
+import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
 import { length, lowPass, normalize, scale, sub, vec3 } from "../math/vector";
 import type { SensorStatus, Vec3 } from "../types";
@@ -16,6 +16,8 @@ export type AttitudeSample = {
   fused: boolean;
   /** False when the magnetic field looks disturbed (metal nearby) and heading correction is paused. */
   magnetometerTrusted: boolean;
+  /** Whether the fusion filter treats the phone as still (fast settling). null when fusion is off. */
+  still: boolean | null;
   /** Unix time in ms. */
   timestamp: number;
 };
@@ -76,7 +78,7 @@ export function useDeviceAttitude({
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     const subscriptions: { remove: () => void }[] = [];
 
-    const emit = (attitude: DeviceAttitude, fused: boolean) => {
+    const emit = (attitude: DeviceAttitude, fused: boolean, still: boolean | null = null) => {
       if (!smoothGravity || !smoothField) return;
       const sample: AttitudeSample = {
         attitude,
@@ -84,6 +86,7 @@ export function useDeviceAttitude({
         magneticField: smoothField,
         fused,
         magnetometerTrusted: isFieldPlausible(smoothField),
+        still,
         timestamp: Date.now(),
       };
       latest.current = sample;
@@ -144,7 +147,7 @@ export function useDeviceAttitude({
             if (!measured) return;
             if (!fusionState) {
               fusionState = initFusion(measured);
-              emit(fusionState.attitude, true);
+              emit(fusionState.attitude, true, false);
               return;
             }
 
@@ -161,7 +164,7 @@ export function useDeviceAttitude({
               },
               SENSOR_CONFIG.fusion,
             );
-            emit(fusionState.attitude, true);
+            emit(fusionState.attitude, true, isStill(fusionState, SENSOR_CONFIG.fusion));
           }),
         );
       }

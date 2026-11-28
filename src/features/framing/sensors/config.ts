@@ -12,14 +12,23 @@ export const SENSOR_CONFIG = {
   magneticSmoothing: 0.15,
   /**
    * Gyroscope sensor fusion (see math/fusion.ts). Gains chosen by simulation:
-   * ~5x less jitter than magnetometer-only, ~0.3° error during a 45°/s turn.
+   * ~5x less jitter than magnetometer-only, ~0.3° error during a 45°/s turn,
+   * and (with stillness detection) altitude settles within ~1 s after the phone stops.
    */
   fusion: {
     enabled: true,
-    /** How fast gravity/magnetometer correct the gyro (1/s). Higher = less drift, more jitter. */
+    /** Correction speed while moving (1/s). Higher = less drift, more jitter. */
     correctionGain: 0.5,
-    /** How fast the gyro bias is learned (1/s²). */
+    /** Tilt correction speed while still (1/s). Gravity is clean when still: settle fast. */
+    stillTiltGain: 5,
+    /** Heading correction speed while still (1/s). Kept gentle: the magnetometer is noisy. */
+    stillHeadingGain: 0.5,
+    /** How fast the gyro bias is learned, only while still (1/s²). Higher overshoots. */
     biasGain: 0.02,
+    /** Below this rotation rate (rad/s, ≈1.7°/s) the phone counts as still. */
+    stillRateThreshold: 0.03,
+    /** ...after staying below it for this long (s). */
+    stillDurationSeconds: 0.25,
     /** Gyro gaps longer than this (e.g. app paused) are skipped instead of integrated. */
     maxStepSeconds: 0.2,
   },

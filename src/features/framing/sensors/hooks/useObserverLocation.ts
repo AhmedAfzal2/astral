@@ -13,7 +13,28 @@ export type ObserverState = {
   declination: number | null;
 };
 
-/** One-shot GPS fix plus magnetic declination. Location barely changes during a session. */
+/**
+ * If no location at all has arrived after this long, report "unavailable".
+ * A fix that arrives later still switches the status to "ready".
+ */
+const FRESH_FIX_TIMEOUT_MS = 30_000;
+
+function toObserver({ coords }: Location.LocationObject): ObserverLocation {
+  return {
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    height: coords.altitude ?? 0,
+  };
+}
+
+/**
+ * Observer location plus magnetic declination. Never blocks on GPS:
+ * 1. The OS's last known position is used immediately. Sky coordinates only need a rough
+ *    location (1 km error ≈ 0.01° in RA/Dec), so even an old fix is good enough.
+ * 2. A fresh fix is requested in the background and replaces it when it arrives
+ *    (indoors this can take long or never happen).
+ * 3. Declination comes from the compass heading stream, independent of both.
+ */
 export function useObserverLocation(): ObserverState {
   const [state, setState] = useState<ObserverState>({
     status: "initializing",
@@ -24,6 +45,16 @@ export function useObserverLocation(): ObserverState {
   useEffect(() => {
     let cancelled = false;
     let headingSub: Location.LocationSubscription | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    let hasFreshFix = false;
+
+    const applyFix = (location: Location.LocationObject | null, fresh: boolean) => {
+      if (cancelled || !location) return;
+      if (!fresh && hasFreshFix) return; // never replace a fresh fix with an older one
+      if (fresh) hasFreshFix = true;
+      setState((s) => ({ ...s, status: "ready", observer: toObserver(location) }));
+    };
 
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -33,26 +64,8 @@ export function useObserverLocation(): ObserverState {
         return;
       }
 
-      try {
-        const { coords } = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        if (cancelled) return;
-        setState((s) => ({
-          ...s,
-          status: "ready",
-          observer: {
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            height: coords.altitude ?? 0,
-          },
-        }));
-      } catch {
-        if (!cancelled) setState((s) => ({ ...s, status: "unavailable" }));
-        return;
-      }
-
-      headingSub = await Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
+      // Declination: independent of our own location requests.
+      Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
         // trueHeading is -1 until the OS knows the location.
         if (trueHeading < 0 || magHeading < 0) return;
         const declination = wrap180(trueHeading - magHeading);
@@ -61,12 +74,34 @@ export function useObserverLocation(): ObserverState {
             ? s
             : { ...s, declination },
         );
-      });
-      if (cancelled) headingSub.remove();
+      })
+        .then((sub) => {
+          if (cancelled) sub.remove();
+          else headingSub = sub;
+        })
+        .catch(() => {
+          // No compass heading available: declination stays null (0° is used meanwhile).
+        });
+
+      // Fast path: whatever the OS already knows.
+      Location.getLastKnownPositionAsync()
+        .then((location) => applyFix(location, false))
+        .catch(() => {});
+
+      // Slow path: a fresh fix, in the background.
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+        .then((location) => applyFix(location, true))
+        .catch(() => {});
+
+      timeout = setTimeout(() => {
+        if (cancelled) return;
+        setState((s) => (s.observer ? s : { ...s, status: "unavailable" }));
+      }, FRESH_FIX_TIMEOUT_MS);
     })();
 
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
       headingSub?.remove();
     };
   }, []);
