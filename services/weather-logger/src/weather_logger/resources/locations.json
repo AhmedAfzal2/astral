@@ -1,0 +1,20 @@
+{
+  "_comment": "Logging sites: major cities (where most users live, smog/dust exposure) + popular dark-sky / mountain sites (where accuracy matters most). Coordinates are approximate (2 dp is ~1 km, finer than any forecast grid).",
+  "locations": [
+    { "id": "islamabad",      "name": "Islamabad",           "lat": 33.68, "lon": 73.05, "tags": ["city", "north"] },
+    { "id": "lahore",         "name": "Lahore",              "lat": 31.52, "lon": 74.36, "tags": ["city", "punjab", "smog"] },
+    { "id": "karachi",        "name": "Karachi",             "lat": 24.86, "lon": 67.01, "tags": ["city", "coastal"] },
+    { "id": "peshawar",       "name": "Peshawar",            "lat": 34.02, "lon": 71.52, "tags": ["city", "north"] },
+    { "id": "quetta",         "name": "Quetta",              "lat": 30.18, "lon": 66.98, "tags": ["city", "balochistan"] },
+    { "id": "multan",         "name": "Multan",              "lat": 30.16, "lon": 71.52, "tags": ["city", "punjab", "dust"] },
+    { "id": "murree",         "name": "Murree",              "lat": 33.91, "lon": 73.39, "tags": ["hill", "north"] },
+    { "id": "nathia_gali",    "name": "Nathia Gali",         "lat": 34.07, "lon": 73.38, "tags": ["hill", "north"] },
+    { "id": "naran",          "name": "Naran",               "lat": 34.91, "lon": 73.65, "tags": ["mountain", "dark_sky"] },
+    { "id": "fairy_meadows",  "name": "Fairy Meadows",       "lat": 35.39, "lon": 74.59, "tags": ["mountain", "dark_sky"] },
+    { "id": "hunza",          "name": "Hunza (Karimabad)",   "lat": 36.32, "lon": 74.66, "tags": ["mountain", "dark_sky"] },
+    { "id": "skardu",         "name": "Skardu",              "lat": 35.30, "lon": 75.63, "tags": ["mountain", "dark_sky"] },
+    { "id": "deosai",         "name": "Deosai Plains",       "lat": 35.03, "lon": 75.45, "tags": ["mountain", "dark_sky"] },
+    { "id": "thar_mithi",     "name": "Thar Desert (Mithi)", "lat": 24.74, "lon": 69.80, "tags": ["desert", "dark_sky"] },
+    { "id": "gwadar",         "name": "Gwadar",              "lat": 25.12, "lon": 62.32, "tags": ["coastal", "balochistan"] }
+  ]
+}
