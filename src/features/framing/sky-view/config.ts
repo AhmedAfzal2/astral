@@ -6,8 +6,11 @@ export const SKY_VIEW_CONFIG = {
    * Placeholder until the real star map replaces this layer.
    */
   image: require("../../../../assets/images/sky-placeholder.jpg"),
-  /** How many degrees of sky fit across the screen width. */
+  /** How many degrees of sky fit across the screen width at start (pinch changes it). */
   fieldOfViewDegrees: 40,
+  /** Zoom limits: ~1° ≈ a typical astrophotography telescope view; 120° ≈ wide naked-eye view. */
+  minFieldOfViewDegrees: 1,
+  maxFieldOfViewDegrees: 120,
   /** Layout size of one image tile in dp. It is scaled up on the GPU, never re-decoded larger. */
   tileWidth: 512,
 } as const;

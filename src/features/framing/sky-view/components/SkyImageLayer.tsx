@@ -14,8 +14,8 @@ type Props = {
   screenHeight: number;
   /** Layout size of one tile (dp). */
   tileWidth: number;
-  /** GPU scale from tile size to on-screen sky size. */
-  scale: number;
+  /** Degrees of sky across the screen width (zoom). */
+  fieldOfView: SharedValue<number>;
 };
 
 const TILE_COUNT = 3; // left copy, main, right copy → seamless when RA wraps 24h → 0h
@@ -36,15 +36,19 @@ export function SkyImageLayer({
   screenWidth,
   screenHeight,
   tileWidth,
-  scale,
+  fieldOfView,
 }: Props) {
   const tileHeight = tileWidth / 2;
 
-  const rotatorStyle = useAnimatedStyle(() => ({
-    // Image has north up and east left; rotating clockwise by PA puts the
-    // sky direction at PA under the top edge of the screen.
-    transform: [{ rotate: `${positionAngle.get()}deg` }, { scale }],
-  }));
+  const rotatorStyle = useAnimatedStyle(() => {
+    // GPU scale from tile size to on-screen sky size (the whole sky = 360° wide).
+    const scale = (screenWidth * 360) / fieldOfView.get() / tileWidth;
+    return {
+      // Image has north up and east left; rotating clockwise by PA puts the
+      // sky direction at PA under the top edge of the screen.
+      transform: [{ rotate: `${positionAngle.get()}deg` }, { scale }],
+    };
+  });
 
   const stripStyle = useAnimatedStyle(() => {
     const point = skyToImagePoint(ra.get(), dec.get(), tileWidth, tileHeight);
