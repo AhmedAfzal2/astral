@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "astral-weather-dataset"
+version = "0.1.0"
+description = "Turns raw forecasts (logged + archived) into one common format and builds Astral's training table."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Sibling package (services/weather-logger): sites, HTTP client, model list.
+    # Installed from the local folder via requirements-dev.txt, never from PyPI.
+    "astral-weather-logger",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+weather-dataset = "weather_dataset.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/weather_dataset"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
