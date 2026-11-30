@@ -19,11 +19,9 @@ export type AttitudeSample = {
   gravity: Vec3;
   /** Smoothed magnetic field in device frame, µT. */
   magneticField: Vec3;
-  /** True when the gyroscope fusion produced this sample. */
   fused: boolean;
   /** False when the magnetic field looks disturbed (metal nearby) and heading correction is paused. */
   magnetometerTrusted: boolean;
-  /** Why the magnetometer is not trusted, or null when it is. */
   magneticDistrust: MagneticDistrust | null;
   /** Smoothed dip angle of the field (degrees below horizontal), or null before the first reading. */
   magneticDip: number | null;

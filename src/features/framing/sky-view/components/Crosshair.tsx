@@ -1,6 +1,5 @@
 import { Text, View } from "react-native";
 
-/** Center marker: shows exactly where the camera points. */
 export function Crosshair() {
   return (
     <View className="absolute inset-0 items-center justify-center" pointerEvents="none">

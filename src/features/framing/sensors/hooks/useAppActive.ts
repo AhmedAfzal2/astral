@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-/** True while the app is in the foreground. Sensors pause when it is not. */
 export function useAppActive(): boolean {
   const [active, setActive] = useState(AppState.currentState === "active");
 

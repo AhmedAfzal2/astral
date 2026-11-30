@@ -65,7 +65,6 @@ export function SkyViewScreen() {
     if (modeRef.current === "sensors") setModeNow("manual");
   }, [setModeNow]);
 
-  /** Finger lifted: settle into the north-up chart. */
   const onDragEnd = useCallback(() => {
     if (modeRef.current === "manual") rotateNorthUp();
   }, [rotateNorthUp]);

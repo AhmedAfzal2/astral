@@ -1,4 +1,3 @@
-/** Tunable settings for the sensors module. */
 export const SENSOR_CONFIG = {
   /** How often native sensors deliver samples (16 ms ≈ 60 Hz). */
   sampleIntervalMs: 16,

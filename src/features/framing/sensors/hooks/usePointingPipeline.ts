@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 import { SENSOR_CONFIG } from "../config";
-import { computeEquatorialPointing, computeHorizontalPointing } from "../math/pointing";
-import type { EquatorialPointing, HorizontalPointing } from "../types";
+import {
+  computeEquatorialPointing,
+  computeHorizontalPointing,
+  computeRotationMatrix,
+} from "../math/pointing";
+import type { EquatorialPointing, HorizontalPointing, RotationMatrix } from "../types";
 import { type AttitudeSample, useDeviceAttitude } from "./useDeviceAttitude";
 import { useObserverLocation } from "./useObserverLocation";
 import { useRefSnapshot } from "./useRefSnapshot";
@@ -15,6 +19,7 @@ export type PipelineSample = {
   horizontal: HorizontalPointing;
   /** null until the GPS location is known. */
   equatorial: EquatorialPointing | null;
+  rotation: RotationMatrix;
 };
 
 export type PointingHookOptions<T> = {
@@ -23,9 +28,8 @@ export type PointingHookOptions<T> = {
    * Use this to drive animations (e.g. Reanimated shared values), not React state.
    */
   onPointing?: (pointing: T) => void;
-  /** How often the returned `pointing` state refreshes. */
+  /** How often the returned `pointing` state refreshes. 0 = never (ref only, no re-renders). */
   publishIntervalMs?: number;
-  /** Gyroscope sensor fusion on/off (default from config). */
   fusion?: boolean;
   /**
    * Set false to pause sensors and GPS (e.g. `useIsFocused()` from the router). Default true.
@@ -59,6 +63,7 @@ function usePointingPipeline({
     const correction = declination ?? 0;
     onSampleRef.current({
       horizontal: computeHorizontalPointing(sample.attitude, correction, date),
+      rotation: computeRotationMatrix(sample.attitude, correction, date),
       equatorial: observer
         ? computeEquatorialPointing(sample.attitude, correction, observer, date)
         : null,

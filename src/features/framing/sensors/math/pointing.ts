@@ -3,6 +3,7 @@ import type {
   EquatorialPointing,
   HorizontalPointing,
   ObserverLocation,
+  RotationMatrix,
   SkyPointing,
 } from "../types";
 import { horizontalToEquatorial } from "./equatorial";
@@ -23,6 +24,31 @@ function cameraVectors(
   return {
     boresight: magneticToTrue(deviceToEnu(attitude, DEVICE_AXES.backCamera), declinationDeg),
     screenUp: magneticToTrue(deviceToEnu(attitude, DEVICE_AXES.screenUp), declinationDeg),
+  };
+}
+
+/**
+ * device attitude → rotation matrix (true-north ENU). Needs no location
+ * (declination 0 = magnetic north).
+ */
+export function computeRotationMatrix(
+  attitude: DeviceAttitude,
+  declinationDeg: number,
+  date: Date,
+): RotationMatrix {
+  const { boresight: f, screenUp: u } = cameraVectors(attitude, declinationDeg);
+  // Device axes are right-handed: x = y × z = u × (−f) = f × u.
+  const r: EnuVector = {
+    east: f.north * u.up - f.up * u.north,
+    north: f.up * u.east - f.east * u.up,
+    up: f.east * u.north - f.north * u.east,
+  };
+  return {
+    r,
+    u,
+    f,
+    R: [r.east, u.east, -f.east, r.north, u.north, -f.north, r.up, u.up, -f.up],
+    timestamp: date.getTime(),
   };
 }
 

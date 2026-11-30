@@ -1,18 +1,21 @@
 /**
- * Sensors module — public API.
+ * Sensors module: public API.
  * Other modules (e.g. the star map) must import only from here, never from internal files.
  *
  * Pick the hook for the coordinates you need:
  * - useHorizontalPointing → azimuth / altitude / roll (no GPS needed)
  * - useEquatorialPointing → J2000 RA / Dec / position angle
  * - useSkyPointing        → both, plus diagnostics
+ * - useRotationMatrix     → rotation matrix r / u / f in East-North-Up (as a ref)
  */
 export { useEquatorialPointing } from "./hooks/useEquatorialPointing";
 export { useHorizontalPointing } from "./hooks/useHorizontalPointing";
+export { useRotationMatrix } from "./hooks/useRotationMatrix";
 export { useSkyPointing } from "./hooks/useSkyPointing";
 export {
   computeEquatorialPointing,
   computeHorizontalPointing,
+  computeRotationMatrix,
   computeSkyPointing,
 } from "./math/pointing";
 export { horizontalToEquatorial, localSiderealTime } from "./math/equatorial";
@@ -23,6 +26,7 @@ export type {
   HorizontalCoordinates,
   HorizontalPointing,
   ObserverLocation,
+  RotationMatrix,
   SensorStatus,
   SkyPointing,
 } from "./types";
