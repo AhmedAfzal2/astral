@@ -18,7 +18,12 @@ export {
   computeRotationMatrix,
   computeSkyPointing,
 } from "./math/pointing";
-export { horizontalToEquatorial, localSiderealTime } from "./math/equatorial";
+export {
+  type HorizonFrame,
+  horizonFrame,
+  horizontalToEquatorial,
+  localSiderealTime,
+} from "./math/equatorial";
 export { formatDec, formatRA, type Precision } from "./format";
 export type {
   EquatorialCoordinates,
@@ -29,4 +34,5 @@ export type {
   RotationMatrix,
   SensorStatus,
   SkyPointing,
+  Vec3,
 } from "./types";

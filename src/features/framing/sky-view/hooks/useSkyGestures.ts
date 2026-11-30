@@ -2,19 +2,20 @@ import { usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-n
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { SKY_VIEW_CONFIG } from "../config";
-import { clamp, wrap } from "../math/projection";
+import { clamp, type HorizonAxes, panStep } from "../math/projection";
 
 type Params = {
   ra: SharedValue<number>;
   dec: SharedValue<number>;
-  positionAngle: SharedValue<number>;
+  /** The rotation currently displayed (read-only here). */
+  positionAngle: Readonly<SharedValue<number>>;
+  /** The horizon axes; while known, drags follow the horizon (azimuth/altitude). */
+  horizon: Readonly<SharedValue<HorizonAxes | null>>;
   /** Degrees of sky across the screen width (zoom). */
   fieldOfView: SharedValue<number>;
   screenWidth: number;
   /** Called (on the JS thread) when a finger drag starts. */
   onDragStart: () => void;
-  /** Called (on the JS thread) when the finger lifts after a drag. */
-  onDragEnd: () => void;
 };
 
 /**
@@ -27,10 +28,10 @@ export function useSkyGestures({
   ra,
   dec,
   positionAngle,
+  horizon,
   fieldOfView,
   screenWidth,
   onDragStart,
-  onDragEnd,
 }: Params) {
   const { minFieldOfViewDegrees, maxFieldOfViewDegrees } = SKY_VIEW_CONFIG;
 
@@ -42,19 +43,17 @@ export function useSkyGestures({
     },
     onUpdate: (event) => {
       "worklet";
-      const pixelsPerDegree = screenWidth / fieldOfView.get();
-      // The image is rotated by the position angle on screen; undo that rotation
-      // so the drag is expressed in image (north-up, east-left) directions.
-      const pa = (positionAngle.get() * Math.PI) / 180;
-      const imageX = event.changeX * Math.cos(pa) + event.changeY * Math.sin(pa);
-      const imageY = -event.changeX * Math.sin(pa) + event.changeY * Math.cos(pa);
-      // Content follows the finger: dragging right reveals sky further east (higher RA).
-      ra.set(wrap(ra.get() + imageX / (15 * pixelsPerDegree), 24));
-      dec.set(clamp(dec.get() + imageY / pixelsPerDegree, -90, 90));
-    },
-    onDeactivate: () => {
-      "worklet";
-      scheduleOnRN(onDragEnd);
+      const next = panStep(
+        ra.get(),
+        dec.get(),
+        event.changeX,
+        event.changeY,
+        screenWidth / fieldOfView.get(),
+        positionAngle.get(),
+        horizon.get(),
+      );
+      ra.set(next.ra);
+      dec.set(next.dec);
     },
   });
 

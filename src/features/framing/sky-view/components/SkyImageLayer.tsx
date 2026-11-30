@@ -8,7 +8,7 @@ type Props = {
   ra: SharedValue<number>;
   dec: SharedValue<number>;
   /** Screen-top direction on the sky, degrees from north toward east. */
-  positionAngle: SharedValue<number>;
+  positionAngle: Readonly<SharedValue<number>>;
   source: ImageSource | number;
   screenWidth: number;
   screenHeight: number;
