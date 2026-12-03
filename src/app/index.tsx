@@ -7,6 +7,7 @@ import {
   matchFont,
 } from "@shopify/react-native-skia";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,7 +20,15 @@ import {
   loadStarCatalog,
 } from "@/features/framing/starReader";
 import { CameraFrame, StarCatalog } from "@/features/framing/types";
-import { MAX_FOV } from "@/features/framing/utils";
+import {
+  MAX_FOV,
+  azAltFromCamera,
+  cameraFromAzAlt,
+} from "@/features/framing/utils";
+import {
+  type RotationMatrix,
+  useRotationMatrix,
+} from "@/features/framing/sensors";
 
 const DEG2RAD = Math.PI / 180;
 
@@ -34,7 +43,10 @@ function getMagnitudeLimit(fovDeg: number): number {
 }
 
 export default function FramingTestScreen() {
-  const { width, height } = useWindowDimensions();
+  const windowSize = useWindowDimensions();
+  // Measured canvas size: the window size also counts the status bar and system bars
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { width, height } = size;
 
   const [catalog, setCatalog] = useState<StarCatalog | null>(() =>
     getCachedCatalog(),
@@ -68,7 +80,52 @@ export default function FramingTestScreen() {
     },
     [],
   );
-  const { gesture, zoomBy } = usePanning(width, onCameraFrame);
+  const [sensorsOn, setSensorsOn] = useState(true);
+  const isFocused = useIsFocused();
+  const sensors = useRotationMatrix({ enabled: isFocused });
+  const [liveCamera, setLiveCamera] = useState<RotationMatrix | null>(null);
+
+  // Redraw in step with the screen refresh, only when a new sensor sample has arrived
+  useEffect(() => {
+    if (!sensorsOn || !isFocused) return;
+    let frameId = 0;
+    let lastTimestamp = 0;
+    const onFrame = () => {
+      const latest = sensors.matrix.current;
+      if (latest && latest.timestamp !== lastTimestamp) {
+        lastTimestamp = latest.timestamp;
+        setLiveCamera(latest);
+      }
+      frameId = requestAnimationFrame(onFrame);
+    };
+    frameId = requestAnimationFrame(onFrame);
+    return () => cancelAnimationFrame(frameId);
+  }, [sensorsOn, isFocused, sensors.matrix]);
+
+  const sensorCamera = sensorsOn ? liveCamera : null;
+
+  // Dragging switches to manual, starting from where the sensors were pointing
+  const onPanStart = useCallback((startAz: number, startAlt: number) => {
+    setCameraFrame((frame) => ({ ...frame, az: startAz, alt: startAlt }));
+    setSensorsOn(false);
+  }, []);
+  const { gesture, zoomBy, syncView } = usePanning(
+    width || windowSize.width,
+    onCameraFrame,
+    onPanStart,
+  );
+
+  const sensorView = useMemo(
+    () => (sensorCamera ? azAltFromCamera(sensorCamera) : null),
+    [sensorCamera],
+  );
+  useEffect(() => {
+    if (sensorView) syncView(sensorView.az, sensorView.alt);
+  }, [sensorView, syncView]);
+
+  const manualCamera = useMemo(() => cameraFromAzAlt(az, alt), [az, alt]);
+  const camera = sensorCamera ?? manualCamera;
+  const view = sensorView ?? { az, alt };
 
   const skyVectors = useSkyVectors(
     catalog?.ras ?? EMPTY_FLOAT32,
@@ -83,7 +140,8 @@ export default function FramingTestScreen() {
   const projectedStars = useProjectedStars(
     skyVectors,
     catalog?.mags ?? EMPTY_FLOAT32,
-    cameraFrame,
+    camera,
+    fov,
     width,
     height,
     maxMag,
@@ -147,7 +205,15 @@ export default function FramingTestScreen() {
   return (
     <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
       <GestureDetector gesture={gesture}>
-        <View className="flex-1">
+        <View
+          className="flex-1"
+          onLayout={(e) =>
+            setSize({
+              width: e.nativeEvent.layout.width,
+              height: e.nativeEvent.layout.height,
+            })
+          }
+        >
           <Canvas style={{ flex: 1 }}>
             {starPaths.map((path, tint) => (
               <Path key={tint} path={path} color={TINT_COLORS[tint]} />
@@ -189,12 +255,24 @@ export default function FramingTestScreen() {
           {/* Minimal Night-Vision HUD */}
           <View className="absolute top-4 left-4 right-4 flex-row justify-between bg-zinc-950/85 border border-red-950 px-3 py-2 rounded-lg">
             <Text className="text-red-400 font-mono text-xs">
-              AZ: {az.toFixed(1)}° | ALT: {alt.toFixed(1)}°
+              AZ: {view.az.toFixed(1)}° | ALT: {view.alt.toFixed(1)}°
             </Text>
             <Text className="text-red-500 font-mono text-xs">
               FOV: {fov.toFixed(0)}° | Mag ≤ {maxMag.toFixed(1)}
             </Text>
           </View>
+          <Pressable
+            onPress={() => setSensorsOn((on) => !on)}
+            className="absolute left-4 bottom-16 h-10 px-3 bg-zinc-950/90 border border-red-950 rounded-lg items-center justify-center"
+          >
+            <Text className="text-red-400 text-xs font-bold">
+              {!sensorsOn
+                ? "○ Sensors off"
+                : sensors.status === "ready"
+                  ? "◉ Sensors on"
+                  : `◉ Sensors ${sensors.status}`}
+            </Text>
+          </Pressable>
           {/* Quick +/- Zoom Controls (alongside 2-finger pinch) */}
           <View className="absolute right-4 bottom-16 gap-2">
             <Pressable

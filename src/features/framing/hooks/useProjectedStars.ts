@@ -1,43 +1,26 @@
-import { useMemo, useRef } from "react";
-import { CameraFrame, ProjectedStars, SkyVectors } from "../types";
+import { useMemo } from "react";
+import { CameraBasis, ProjectedStars, SkyVectors } from "../types";
 import { DEG2RAD } from "../utils";
 
-// Project visible stars onto the 2D screen whenever camera angles or FOV change
+// Project visible stars onto the 2D screen whenever the camera or FOV changes
 export default function useProjectedStars(
   skyVectors: SkyVectors,
   mags: Float32Array,
-  cameraFrame: CameraFrame,
+  camera: CameraBasis,
+  fov: number,
   screenWidth: number,
   screenHeight: number,
   maxMag: number,
 ): ProjectedStars {
   const { xs, ys, zs } = skyVectors;
 
-  const buffersRef = useRef<{
-    indices: Uint16Array;
-    xs: Float32Array;
-    ys: Float32Array;
-    radii: Float32Array;
-  } | null>(null);
-
   return useMemo(() => {
     const total = xs.length;
 
-    if (!buffersRef.current || buffersRef.current.xs.length !== total) {
-      buffersRef.current = {
-        indices: new Uint16Array(total),
-        xs: new Float32Array(total),
-        ys: new Float32Array(total),
-        radii: new Float32Array(total),
-      };
-    }
-
-    const {
-      indices,
-      xs: outXs,
-      ys: outYs,
-      radii: outRadii,
-    } = buffersRef.current;
+    const indices = new Uint16Array(total);
+    const outXs = new Float32Array(total);
+    const outYs = new Float32Array(total);
+    const outRadii = new Float32Array(total);
 
     if (total === 0 || screenWidth <= 0 || screenHeight <= 0) {
       return {
@@ -49,31 +32,15 @@ export default function useProjectedStars(
       };
     }
 
-    const az0 = cameraFrame.az * DEG2RAD;
-    const alt0 = cameraFrame.alt * DEG2RAD;
-
-    const sinAz = Math.sin(az0);
-    const cosAz = Math.cos(az0);
-    const sinAlt = Math.sin(alt0);
-    const cosAlt = Math.cos(alt0);
-
-    // Camera forward vector (ENU)
-    const fx = cosAlt * sinAz;
-    const fy = cosAlt * cosAz;
-    const fz = sinAlt;
-
-    // Camera right vector (rz = 0)
-    const rx = cosAz;
-    const ry = -sinAz;
-
-    // Camera up vector = right x forward (simplified since rz = 0)
-    const ux = ry * fz;
-    const uy = -rx * fz;
-    const uz = rx * fy - ry * fx;
+    // Camera axes in East-North-Up from useRotationMatrix: f = forward, r = right, u = up
+    const { r, u, f } = camera;
+    const fx = f.east, fy = f.north, fz = f.up;
+    const rx = r.east, ry = r.north, rz = r.up;
+    const ux = u.east, uy = u.north, uz = u.up;
 
     const cx = screenWidth * 0.5;
     const cy = screenHeight * 0.5;
-    const focalPx = cx / Math.tan(cameraFrame.fov * DEG2RAD * 0.5);
+    const focalPx = cx / Math.tan(fov * DEG2RAD * 0.5);
 
     const minX = -20;
     const maxX = screenWidth + 20;
@@ -81,7 +48,7 @@ export default function useProjectedStars(
     const maxY = screenHeight + 20;
 
     // Slight radius boost when zoomed in closely
-    const zoomRadiusBoost = Math.max(1, Math.min(1.5, 45 / cameraFrame.fov));
+    const zoomRadiusBoost = Math.max(1, Math.min(1.5, 45 / fov));
     const radiusScale = 0.6 * zoomRadiusBoost;
 
     let count = 0;
@@ -99,7 +66,7 @@ export default function useProjectedStars(
       const zCam = vx * fx + vy * fy + vz * fz;
       if (zCam <= 0.1) continue;
 
-      const xCam = vx * rx + vy * ry;
+      const xCam = vx * rx + vy * ry + vz * rz;
       const yCam = vx * ux + vy * uy + vz * uz;
 
       const invZ = focalPx / zCam;
@@ -123,5 +90,5 @@ export default function useProjectedStars(
       ys: outYs.subarray(0, count),
       radii: outRadii.subarray(0, count),
     };
-  }, [xs, ys, zs, mags, cameraFrame, screenWidth, screenHeight, maxMag]);
+  }, [xs, ys, zs, mags, camera, fov, screenWidth, screenHeight, maxMag]);
 }

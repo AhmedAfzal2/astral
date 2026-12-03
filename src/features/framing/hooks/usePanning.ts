@@ -9,6 +9,7 @@ const CAMERA_FRAME_INTERVAL_MS = 1000 / 30;
 export default function usePanning(
   screenWidth: number,
   onCameraFrame: (azDeg: number, altDeg: number, fovDeg: number) => void,
+  onPanStart?: (azDeg: number, altDeg: number) => void,
 ) {
   const azDeg = useSharedValue(180);
   const altDeg = useSharedValue(35);
@@ -48,6 +49,7 @@ export default function usePanning(
     const pan = Gesture.Pan()
       .onStart(() => {
         panActive.set(true);
+        if (onPanStart) scheduleOnRN(onPanStart, azDeg.get(), altDeg.get());
       })
       .onChange((e) => {
         const degPerPixel = fovDeg.get() / screenWidth;
@@ -92,6 +94,7 @@ export default function usePanning(
     cameraDirty,
     fovDeg,
     onCameraFrame,
+    onPanStart,
     panActive,
     pinchActive,
     pinchStartFov,
@@ -103,5 +106,15 @@ export default function usePanning(
     onCameraFrame(azDeg.get(), altDeg.get(), fovDeg.get());
   };
 
-  return { gesture, zoomBy };
+  // Start the next drag from this view (e.g. where the sensors point)
+  const syncView = useCallback(
+    (nextAz: number, nextAlt: number) => {
+      if (panActive.get()) return;
+      azDeg.set(nextAz);
+      altDeg.set(nextAlt);
+    },
+    [altDeg, azDeg, panActive],
+  );
+
+  return { gesture, zoomBy, syncView };
 }

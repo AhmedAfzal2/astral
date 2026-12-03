@@ -1,3 +1,5 @@
+import type { CameraBasis } from "./types";
+
 export const DEG2RAD = Math.PI / 180;
 export const MIN_FOV = 5;
 export const MAX_FOV = 90;
@@ -34,4 +36,24 @@ export function getLocalSiderealTimeRad(date: Date, lonDeg: number): number {
   const gmstDeg = (280.46061837 + 360.98564736629 * d) % 360;
   const lstDeg = (((gmstDeg + lonDeg) % 360) + 360) % 360;
   return lstDeg * DEG2RAD;
+}
+
+// Level camera (screen top toward the zenith) looking at azimuth/altitude in degrees
+export function cameraFromAzAlt(azDeg: number, altDeg: number): CameraBasis {
+  const sinAz = Math.sin(azDeg * DEG2RAD);
+  const cosAz = Math.cos(azDeg * DEG2RAD);
+  const sinAlt = Math.sin(altDeg * DEG2RAD);
+  const cosAlt = Math.cos(altDeg * DEG2RAD);
+  return {
+    f: { east: cosAlt * sinAz, north: cosAlt * cosAz, up: sinAlt },
+    r: { east: cosAz, north: -sinAz, up: 0 },
+    u: { east: -sinAlt * sinAz, north: -sinAlt * cosAz, up: cosAlt },
+  };
+}
+
+// Azimuth/altitude in degrees of where the camera looks
+export function azAltFromCamera({ f }: CameraBasis): { az: number; alt: number } {
+  const az = (Math.atan2(f.east, f.north) / DEG2RAD + 360) % 360;
+  const alt = Math.asin(Math.max(-1, Math.min(1, f.up))) / DEG2RAD;
+  return { az, alt };
 }

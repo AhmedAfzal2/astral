@@ -1,3 +1,5 @@
+import type { RotationMatrix } from "@/features/framing/sensors";
+
 export interface StarCatalog {
   count: number;
   ras: Float32Array;
@@ -14,6 +16,9 @@ export interface CameraFrame {
   alt: number;
   fov: number;
 }
+
+// Camera axes in East-North-Up, same as useRotationMatrix
+export type CameraBasis = Pick<RotationMatrix, "r" | "u" | "f">;
 
 export interface SkyVectors {
   xs: Float32Array;
