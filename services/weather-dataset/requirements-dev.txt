@@ -1,0 +1,4 @@
+# Run from services/weather-dataset:  pip install -r requirements-dev.txt
+# Installs the sibling logger package from the local folder (not PyPI), then this package.
+-e ../weather-logger
+-e .[dev]
