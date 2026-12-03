@@ -1,10 +1,12 @@
-import { type Quaternion, slerp } from "./quaternion";
+import { type Quaternion, slerp, turnByDeviceRate } from "./quaternion";
+
+type Rate = { x: number; y: number; z: number };
 
 /**
  * An orientation and when it was measured, in local clock milliseconds, with the gyroscope's
- * rotation speed (degrees per second) or null without a gyroscope.
+ * rotation rate around the device axes (degrees per second), or null without a gyroscope.
  */
-export type PoseSample = { time: number; orientation: Quaternion; speed: number | null };
+export type PoseSample = { time: number; orientation: Quaternion; velocity: Rate | null };
 
 /**
  * Maps sensor timestamps onto the local clock. Delivery to JavaScript is delayed by a
@@ -40,20 +42,27 @@ export function addSample(
 
 /**
  * Orientation at `time`, blended between the samples just before and after it.
- * Before the first or after the last sample it holds that sample (no guessing ahead).
- * Across a gap longer than `maxGapMs` (e.g. the app was paused) it jumps instead of sweeping.
+ * Before the first sample it holds that sample. Past the newest one it continues that sample's
+ * measured gyroscope rotation for up to `maxPredictMs` (so a late reading does not freeze the
+ * view for a frame), then holds. Across a gap longer than `maxGapMs` (e.g. the app was paused)
+ * it jumps instead of sweeping.
  */
 export function poseAt(
   history: readonly PoseSample[],
   time: number,
   maxGapMs: number,
+  maxPredictMs = 0,
 ): Quaternion | null {
   "worklet";
   if (history.length === 0) return null;
   const first = history[0];
   const last = history[history.length - 1];
   if (time <= first.time) return first.orientation;
-  if (time >= last.time) return last.orientation;
+  if (time >= last.time) {
+    if (last.velocity === null) return last.orientation;
+    const ahead = Math.min(time - last.time, maxPredictMs);
+    return turnByDeviceRate(last.orientation, last.velocity, ahead / 1000);
+  }
   for (let i = history.length - 1; i > 0; i--) {
     const before = history[i - 1];
     const after = history[i];
@@ -66,24 +75,30 @@ export function poseAt(
   return last.orientation;
 }
 
-/** Gyroscope speed at `time`, blended like `poseAt`. null if the samples have none. */
+const speedOf = (v: Rate | null) => {
+  "worklet";
+  return v === null ? null : Math.hypot(v.x, v.y, v.z);
+};
+
+/** Gyroscope speed at `time` (degrees per second), blended like `poseAt`. null without one. */
 export function speedAt(history: readonly PoseSample[], time: number): number | null {
   "worklet";
   if (history.length === 0) return null;
   const first = history[0];
   const last = history[history.length - 1];
-  if (time <= first.time) return first.speed;
-  if (time >= last.time) return last.speed;
+  if (time <= first.time) return speedOf(first.velocity);
+  if (time >= last.time) return speedOf(last.velocity);
   for (let i = history.length - 1; i > 0; i--) {
     const before = history[i - 1];
     const after = history[i];
     if (time >= before.time) {
-      if (before.speed === null || after.speed === null) return after.speed;
-      const t = (time - before.time) / (after.time - before.time);
-      return before.speed + t * (after.speed - before.speed);
+      const a = speedOf(before.velocity);
+      const b = speedOf(after.velocity);
+      if (a === null || b === null) return b;
+      return a + ((time - before.time) / (after.time - before.time)) * (b - a);
     }
   }
-  return last.speed;
+  return speedOf(last.velocity);
 }
 
 export type OneEuroSettings = {

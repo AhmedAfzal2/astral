@@ -19,10 +19,11 @@ node scripts/sensor-tests/run.js "{\"beta\":0.4,\"seed\":11}"
   jitter, set by `sensorPeriodMs`; 5 to 11 ms delivery delay; 90 Hz screen). Noise is modelled on the recordings:
   0.035° RMS mostly slower than 1 Hz, and gyroscope noise of 0.055°/s per axis.
 - `replay.js`: replays real recordings through the same code as `useSmoothedRotation`.
-- `fixtures/`, recorded on a Pixel 7a (`sensorTimeMs,arrivalMs,w,x,y,z,gyroSpeedDegPerSec`):
-  - `pixel7a-still-table-60s.csv`: lying still on a table.
-  - `pixel7a-handheld-moves-116s.csv`: held by hand, then slow aim, medium aim, a normal turn
-    and fast turns (phases listed in `run.js`).
+- `fixtures/`, recorded on a Pixel 7a (`sensorTimeMs,arrivalMs,w,x,y,z,gyroX,gyroY,gyroZ`,
+  gyroscope in °/s with its bias removed):
+  - `pixel7a-still-table-66s.csv`: lying still on a table.
+  - `pixel7a-handheld-moves-112s.csv`: on the table, then held by hand, slow aim, medium aim,
+    a normal turn, fast turns, and back on the table (phases listed in `run.js`).
   - `wmm2025-test-values.txt`: NOAA's official World Magnetic Model test values (public domain,
     https://www.ncei.noaa.gov/products/world-magnetic-model), used by `geomagnetic.js` to check
     `sensors/math/geomagnetic.ts`. All 100 points must match within 0.01°.

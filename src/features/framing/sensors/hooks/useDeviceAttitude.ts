@@ -5,7 +5,7 @@ import { SENSOR_CONFIG } from "../config";
 import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
 import { RAD } from "../math/angles";
-import { length, lowPass, normalize, scale, sub, vec3 } from "../math/vector";
+import { lowPass, normalize, scale, sub, vec3 } from "../math/vector";
 import {
   INITIAL_MAGNETIC_STATE,
   isSamplePlausible,
@@ -37,11 +37,11 @@ export type AttitudeSample = {
    */
   sensorTime: number | null;
   /**
-   * How fast the phone is really turning, from the gyroscope with its learned bias removed
-   * (degrees per second). Unlike changes in `attitude`, it ignores compass and gravity
-   * corrections. null without gyroscope fusion.
+   * How the phone is really turning: the gyroscope's reading with its learned bias removed, in
+   * degrees per second around the device axes. Unlike changes in `attitude`, it ignores compass
+   * and gravity corrections. null without gyroscope fusion.
    */
-  rotationSpeed: number | null;
+  rotationVelocity: Vec3 | null;
 };
 
 type Options = {
@@ -116,7 +116,7 @@ export function useDeviceAttitude({
       fused: boolean,
       still: boolean | null = null,
       sensorTime: number | null = null,
-      rotationSpeed: number | null = null,
+      rotationVelocity: Vec3 | null = null,
     ) => {
       if (!smoothGravity || !smoothField) return;
       const sample: AttitudeSample = {
@@ -130,7 +130,7 @@ export function useDeviceAttitude({
         still,
         timestamp: Date.now(),
         sensorTime,
-        rotationSpeed,
+        rotationVelocity,
       };
       latest.current = sample;
       if (!receivedData) {
@@ -205,7 +205,7 @@ export function useDeviceAttitude({
             if (!measured) return;
             if (!fusionState) {
               fusionState = initFusion(measured);
-              emit(fusionState.attitude, true, false, timestamp * 1000, rotationRate * RAD);
+              emit(fusionState.attitude, true, false, timestamp * 1000, scale(vec3(x, y, z), RAD));
               return;
             }
 
@@ -235,7 +235,7 @@ export function useDeviceAttitude({
               true,
               isStill(fusionState, SENSOR_CONFIG.fusion),
               timestamp * 1000,
-              length(sub(vec3(x, y, z), fusionState.gyroBias)) * RAD,
+              scale(sub(vec3(x, y, z), fusionState.gyroBias), RAD),
             );
           }),
         );

@@ -50,6 +50,29 @@ export function angleBetween(a: Quaternion, b: Quaternion): number {
   return 2 * Math.acos(Math.min(1, d));
 }
 
+/**
+ * Turns an orientation further at a gyroscope rate measured around the device's own axes
+ * (degrees per second), for `seconds`: q ⊗ exp(ω t / 2).
+ */
+export function turnByDeviceRate(
+  q: Quaternion,
+  rate: { x: number; y: number; z: number },
+  seconds: number,
+): Quaternion {
+  "worklet";
+  const speed = Math.hypot(rate.x, rate.y, rate.z);
+  const angle = (speed * seconds * Math.PI) / 180;
+  if (angle < 1e-12) return q;
+  const s = Math.sin(angle / 2) / speed;
+  const d = { w: Math.cos(angle / 2), x: rate.x * s, y: rate.y * s, z: rate.z * s };
+  return normalized({
+    w: q.w * d.w - q.x * d.x - q.y * d.y - q.z * d.z,
+    x: q.w * d.x + q.x * d.w + q.y * d.z - q.z * d.y,
+    y: q.w * d.y - q.x * d.z + q.y * d.w + q.z * d.x,
+    z: q.w * d.z + q.x * d.y - q.y * d.x + q.z * d.w,
+  });
+}
+
 /** Constant-speed blend from a (t = 0) to b (t = 1), always the short way round. */
 export function slerp(a: Quaternion, b: Quaternion, t: number): Quaternion {
   "worklet";

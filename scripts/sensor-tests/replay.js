@@ -1,6 +1,6 @@
 // Replays real sensor recordings through the smoothing math, exactly as useSmoothedRotation
 // does on the phone. Recording format, one sample per line:
-// sensorTimeMs,arrivalMs,w,x,y,z[,gyroSpeedDegPerSec]
+// sensorTimeMs,arrivalMs,w,x,y,z,gyroX,gyroY,gyroZ (gyroscope in deg/s, bias removed)
 
 const fs = require("fs");
 
@@ -13,12 +13,12 @@ function loadRecording(csvPath) {
     .trim()
     .split("\n")
     .map((line) => line.split(",").map(Number))
-    .filter((row) => row.length >= 6)
-    .map(([sensorTime, arrival, w, x, y, z, speed]) => ({
+    .filter((row) => row.length === 9)
+    .map(([sensorTime, arrival, w, x, y, z, gx, gy, gz]) => ({
       sensorTime,
       arrival,
       orientation: { w, x, y, z },
-      speed: Number.isFinite(speed) ? speed : null,
+      velocity: { x: gx, y: gy, z: gz },
     }));
 }
 
@@ -42,33 +42,28 @@ function shakeDeg(directions) {
 }
 
 /**
- * Runs the hook's pipeline over a recording at 90 Hz. Returns one entry per frame with the
- * time (ms since the recording started), the smoothed orientation and the raw orientation
- * the smoothing was given.
+ * Runs the app's own pipeline (smoothingPipeline.ts) over a recording at 90 Hz. Returns one
+ * entry per frame with the time (ms since the recording started), the smoothed orientation,
+ * the raw orientation at the same drawing time, and the learned settings.
  */
-function replay({ Sm }, settings, rows, fov) {
-  const filterSettings = {
-    minCutoff: Sm.minCutoffForFieldOfView(fov, settings.cutoffPerDegree, settings.maxStillCutoff),
-    beta: settings.beta,
-    derivativeCutoff: settings.derivativeCutoff,
-    speedNoiseFloor: settings.speedNoiseFloor,
-    resetAfterMs: settings.maxGapMs,
-  };
-  let history = [], sync = null, state = null, k = 0;
+function replay({ Sm, P }, settings, rows, fov) {
+  let side = P.initialSampleSide(settings);
+  let frameSide = P.initialFrameSide(settings);
+  let k = 0;
   const frames = [];
   const first = rows[0].arrival, last = rows[rows.length - 1].arrival;
   for (let now = first + 100; now < last; now += 1000 / 90) {
     while (k < rows.length && rows[k].arrival <= now) {
-      const row = rows[k++];
-      const synced = Sm.syncClock(sync, row.sensorTime, row.arrival, settings.clockCreepMs);
-      sync = synced.sync;
-      history = Sm.addSample(history, { time: synced.localTime, orientation: row.orientation, speed: row.speed }, settings.historyLength);
+      side = P.acceptSample(side, rows[k++], settings);
     }
-    const renderTime = now - settings.interpolationDelayMs;
-    const pose = Sm.poseAt(history, renderTime, settings.maxGapMs);
-    if (!pose) continue;
-    state = Sm.oneEuroStep(state, pose, now, filterSettings, Sm.speedAt(history, renderTime));
-    frames.push({ time: now - first, smoothed: state.orientation, raw: pose });
+    const result = P.renderFrame(frameSide, side.history, side.noise.floor, now, now, fov, settings);
+    frameSide = result.state;
+    if (!result.orientation) continue;
+    const renderTime = now + frameSide.clock.offset - frameSide.delay.delay;
+    const raw = Sm.poseAt(side.history, renderTime, settings.maxGapMs);
+    const outOfReadings = renderTime > side.history[side.history.length - 1].time;
+    const speedSignal = frameSide.filter ? frameSide.filter.speed : 0;
+    frames.push({ time: now - first, smoothed: result.orientation, raw, floor: side.noise.floor, delay: frameSide.delay.delay, outOfReadings, speedSignal });
   }
   return frames;
 }
@@ -132,6 +127,38 @@ function runMovingReplay(lib, settings, csvPath, phases, { quiet = false } = {})
     );
   }
 
+  // Gyroscope prediction on real data, over every pair of readings while the phone turns.
+  // 1. Correctness: turning each reading by the next reading's rate (the rate the fusion itself
+  //    used) must land almost on the next reading. This proves the gyroscope's axes and the
+  //    orientation's axes match on a real phone; only the compass/gravity corrections remain.
+  // 2. Usefulness: the app only knows the previous rate, and the hand speeds up and slows down
+  //    between readings, so it cannot be as close; it must still at least halve the error of
+  //    freezing on the previous reading.
+  {
+    const withArrivingRate = [], withPreviousRate = [], holding = [];
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1], b = rows[i];
+      const seconds = (b.sensorTime - a.sensorTime) / 1000;
+      if (Math.hypot(a.velocity.x, a.velocity.y, a.velocity.z) < 5 || seconds <= 0 || seconds > 0.05) continue;
+      withArrivingRate.push(angleDeg(lib.Q.turnByDeviceRate(a.orientation, b.velocity, seconds), b.orientation));
+      withPreviousRate.push(angleDeg(lib.Q.turnByDeviceRate(a.orientation, a.velocity, seconds), b.orientation));
+      holding.push(angleDeg(a.orientation, b.orientation));
+    }
+    const median = (v) => v.slice().sort((x, y) => x - y)[Math.floor(v.length / 2)];
+    const correctness = median(withArrivingRate) / median(holding);
+    const usefulness = median(withPreviousRate) / median(holding);
+    report(
+      "gyroscope axes match the orientation on a real phone (arriving rate: <= 15% of holding error)",
+      correctness <= 0.15,
+      `${(100 * correctness).toFixed(0)}% over ${holding.length} moving readings`,
+    );
+    report(
+      "prediction from the previous rate at least halves the freezing error",
+      usefulness <= 0.5,
+      `${(100 * usefulness).toFixed(0)}% of the error of freezing`,
+    );
+  }
+
   // Lag: how far back in time the raw direction must be shifted to best match the view.
   const rawAt = (time) => {
     let lo = 0, hi = frames.length - 1;
@@ -157,4 +184,50 @@ function runMovingReplay(lib, settings, csvPath, phases, { quiet = false } = {})
   return failed;
 }
 
-module.exports = { runMovingReplay, runStillReplay, shakeDeg };
+/**
+ * What the phone learns from real recordings: the noise floor must match the still phone's own
+ * gyroscope noise and never come from hand tremor or aiming; the drawing delay must leave
+ * fewer than 1% of frames without a newer reading.
+ */
+function runLearningReplay(lib, settings, stillCsv, handheldCsv, { quiet = false } = {}) {
+  const failed = [];
+  const report = (name, ok, detail) => {
+    if (!ok) failed.push(name);
+    if (!quiet) console.log(`${ok ? "PASS" : "FAIL"}  ${name}  (${detail})`);
+  };
+  // The still recording is quiet except for 5 s of vibration from 55 s (the table was touched),
+  // so the noise floor is judged on the quiet part.
+  const quietPart = [5, 54];
+  const still = loadRecording(stillCsv);
+  const stillFrames = replay(lib, settings, still, 5);
+  const quietFrames = stillFrames.filter((f) => f.time >= quietPart[0] * 1000 && f.time < quietPart[1] * 1000);
+  const learned = quietFrames[quietFrames.length - 1].floor;
+  const below = (100 * quietFrames.filter((f) => f.speedSignal <= f.floor).length) / quietFrames.length;
+  report(
+    "still on a table: learned noise floor is above the filter's speed signal in >= 99% of quiet frames",
+    below >= 99,
+    `learned ${learned.toFixed(3)} deg/s, signal below it in ${below.toFixed(1)}% of frames`,
+  );
+  const truth = learned;
+
+  const handheld = replay(lib, settings, loadRecording(handheldCsv), 5);
+  const highest = Math.max(...handheld.map((f) => f.floor));
+  report(
+    "hand-held: the floor never comes from tremor or aiming (stays within 1.5x of the table value)",
+    highest <= 1.5 * truth,
+    `highest floor ${highest.toFixed(3)} deg/s`,
+  );
+  for (const [name, frames] of [["still", stillFrames], ["hand-held", handheld]]) {
+    const settled = frames.slice(180);
+    const misses = (100 * settled.filter((f) => f.outOfReadings).length) / settled.length;
+    const delays = settled.map((f) => f.delay);
+    report(
+      `${name}: learned drawing delay leaves < 1% of frames without a newer reading`,
+      misses < 1,
+      `${misses.toFixed(2)}% of frames, delay ${Math.min(...delays).toFixed(1)} to ${Math.max(...delays).toFixed(1)} ms`,
+    );
+  }
+  return failed;
+}
+
+module.exports = { runLearningReplay, runMovingReplay, runStillReplay, shakeDeg };

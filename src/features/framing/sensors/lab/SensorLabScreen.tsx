@@ -11,6 +11,7 @@ import { length } from "../math/vector";
 import { Row, Section, VectorRows } from "./components";
 import { formatDec, formatRA } from "../format";
 import { EMPTY_RAW_SNAPSHOT, useRawSensors } from "./useRawSensors";
+import { useLearnedValues } from "./useLearnedValues";
 import { useShakeStats } from "./useShakeStats";
 import { useStability } from "./useStability";
 
@@ -34,6 +35,7 @@ export function SensorLabScreen() {
   const [shakeZoom, setShakeZoom] = useState<number>(SHAKE_ZOOMS[1]);
   const smoothed = useSmoothedRotation({ fieldOfView: shakeZoom, fusion, enabled: isFocused });
   const shake = useShakeStats(rotation.matrix, smoothed.camera, isFocused);
+  const learned = useLearnedValues(smoothed.learned, isFocused);
   const screenWidth = useWindowDimensions().width;
   const toDp = (degrees: number) => `${((degrees * screenWidth) / shakeZoom).toFixed(2)} dp`;
   const raw = useRawSensors(isFocused);
@@ -138,6 +140,14 @@ export function SensorLabScreen() {
         </View>
         <Row label="raw shake" value={shake ? toDp(shake.raw) : "-"} />
         <Row label="smoothed shake" value={shake ? toDp(shake.smoothed) : "-"} />
+        <Row
+          label="learned noise floor"
+          value={learned ? `${learned.noiseFloor.toFixed(3)} °/s` : "-"}
+        />
+        <Row
+          label="learned drawing delay"
+          value={learned ? `${learned.renderDelay.toFixed(1)} ms` : "-"}
+        />
       </Section>
 
       <Section

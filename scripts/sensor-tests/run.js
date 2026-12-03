@@ -6,7 +6,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { runGeomagneticTests } = require("./geomagnetic");
-const { runMovingReplay, runStillReplay } = require("./replay");
+const { runLearningReplay, runMovingReplay, runStillReplay } = require("./replay");
 const { runSimulationTests } = require("./simulation");
 
 const here = path.dirname(require.resolve("./replay"));
@@ -28,6 +28,7 @@ const compiled = spawnSync(
     "--skipLibCheck",
     path.join(sensors, "config.ts"),
     path.join(sensors, "math/smoothing.ts"),
+    path.join(sensors, "math/smoothingPipeline.ts"),
     path.join(sensors, "math/geomagnetic.ts"),
   ],
   { stdio: "inherit" },
@@ -38,6 +39,8 @@ const { SENSOR_CONFIG } = require(path.join(outDir, "config.js"));
 const lib = {
   Q: require(path.join(outDir, "math/quaternion.js")),
   Sm: require(path.join(outDir, "math/smoothing.js")),
+  P: require(path.join(outDir, "math/smoothingPipeline.js")),
+  A: require(path.join(outDir, "math/adaptive.js")),
   Geo: require(path.join(outDir, "math/geomagnetic.js")),
 };
 const settings = {
@@ -50,25 +53,30 @@ const settings = {
   gyroNoise: 0.055,
   // Time between sensor samples delivered on Android with a 15 ms request (~60 per second).
   sensorPeriodMs: 16.5,
+  // Readings reach JavaScript 5 ms plus up to this much after being measured (Pixel 7a).
+  deliveryJitterMs: 6,
   ...JSON.parse(process.argv[2] || "{}"),
 };
 
 console.log("settings:", JSON.stringify(settings), "\n");
 // Phases of the hand-held recording, in seconds from its start.
 const handheldPhases = {
-  handHeld: [[21, 40], [59, 66]],
+  handHeld: [[26, 45], [57, 68]],
   moving: [
-    ["slow aim", [41, 58]],
-    ["medium aim", [67, 77]],
-    ["normal turn", [84, 88]],
-    ["fast turns", [91, 96]],
+    ["slow aim", [46, 57]],
+    ["medium aim", [69, 73]],
+    ["normal turn", [81, 85]],
+    ["fast turns", [87, 91]],
   ],
 };
 
 const failed = runSimulationTests(lib, settings);
 console.log("\n== Real recordings (Pixel 7a)");
-failed.push(...runStillReplay(lib, settings, path.join(fixtures, "pixel7a-still-table-60s.csv")));
-failed.push(...runMovingReplay(lib, settings, path.join(fixtures, "pixel7a-handheld-moves-116s.csv"), handheldPhases));
+failed.push(...runStillReplay(lib, settings, path.join(fixtures, "pixel7a-still-table-66s.csv")));
+failed.push(...runMovingReplay(lib, settings, path.join(fixtures, "pixel7a-handheld-moves-112s.csv"), handheldPhases));
+failed.push(
+  ...runLearningReplay(lib, settings, path.join(fixtures, "pixel7a-still-table-66s.csv"), path.join(fixtures, "pixel7a-handheld-moves-112s.csv")),
+);
 console.log("\n== Magnetic declination (WMM2025)");
 failed.push(...runGeomagneticTests(lib, path.join(fixtures, "wmm2025-test-values.txt")));
 fs.rmSync(outDir, { recursive: true, force: true });

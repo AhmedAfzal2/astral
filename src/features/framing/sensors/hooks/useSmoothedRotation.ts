@@ -8,17 +8,14 @@ import {
 } from "react-native-reanimated";
 import { SENSOR_CONFIG } from "../config";
 import { axesFromQuaternion, type CameraAxes, quaternionFromAxes } from "../math/quaternion";
+import type { PoseSample } from "../math/smoothing";
 import {
-  addSample,
-  type ClockSync,
-  minCutoffForFieldOfView,
-  type OneEuroState,
-  oneEuroStep,
-  type PoseSample,
-  poseAt,
-  speedAt,
-  syncClock,
-} from "../math/smoothing";
+  acceptSample,
+  type FrameSideState,
+  initialFrameSide,
+  initialSampleSide,
+  renderFrame,
+} from "../math/smoothingPipeline";
 import { type PipelineSample, usePointingOutput } from "./usePointingPipeline";
 
 type Options = {
@@ -40,31 +37,31 @@ const config = SENSOR_CONFIG.smoothing;
 export function useSmoothedRotation({ fieldOfView, fusion, enabled = true }: Options) {
   const camera = useSharedValue<CameraAxes | null>(null);
   const history = useSharedValue<PoseSample[]>([]);
-  const filter = useSharedValue<OneEuroState | null>(null);
-  const frameClock = useSharedValue<ClockSync>(null);
-  const sensorClock = useRef<ClockSync>(null);
-  const samples = useRef<PoseSample[]>([]);
+  const noiseFloor = useSharedValue<number>(config.speedNoiseFloor);
+  const renderDelay = useSharedValue<number>(config.interpolationDelayMs);
+  const frameSide = useSharedValue<FrameSideState>(initialFrameSide(config));
+  const sampleSide = useRef(initialSampleSide(config));
   const view = useDerivedValue(() =>
     typeof fieldOfView === "number" ? fieldOfView : fieldOfView.get(),
   );
 
   const onSample = useCallback(
     (sample: PipelineSample) => {
-      const arrival = performance.now();
-      let time = arrival;
-      if (sample.sensorTime !== null) {
-        const synced = syncClock(sensorClock.current, sample.sensorTime, arrival, config.clockCreepMs);
-        sensorClock.current = synced.sync;
-        time = synced.localTime;
-      }
-      samples.current = addSample(
-        samples.current,
-        { time, orientation: quaternionFromAxes(sample.rotation), speed: sample.rotationSpeed },
-        config.historyLength,
+      const next = acceptSample(
+        sampleSide.current,
+        {
+          sensorTime: sample.sensorTime,
+          arrival: performance.now(),
+          orientation: quaternionFromAxes(sample.rotation),
+          velocity: sample.rotationVelocity,
+        },
+        config,
       );
-      history.set(samples.current);
+      if (next.noise.floor !== sampleSide.current.noise.floor) noiseFloor.set(next.noise.floor);
+      sampleSide.current = next;
+      history.set(next.history);
     },
-    [history],
+    [history, noiseFloor],
   );
 
   const { attitude, location } = usePointingOutput(selectSample, {
@@ -77,29 +74,20 @@ export function useSmoothedRotation({ fieldOfView, fusion, enabled = true }: Opt
   const onFrame = useCallback(
     (frame: FrameInfo) => {
       "worklet";
-      const synced = syncClock(frameClock.get(), frame.timestamp, performance.now(), config.clockCreepMs);
-      frameClock.set(synced.sync);
-      const samples = history.get();
-      const renderTime = synced.localTime - config.interpolationDelayMs;
-      const pose = poseAt(samples, renderTime, config.maxGapMs);
-      if (pose === null) return;
-      const next = oneEuroStep(
-        filter.get(),
-        pose,
-        synced.localTime,
-        {
-          minCutoff: minCutoffForFieldOfView(view.get(), config.cutoffPerDegree, config.maxStillCutoff),
-          beta: config.beta,
-          derivativeCutoff: config.derivativeCutoff,
-          speedNoiseFloor: config.speedNoiseFloor,
-          resetAfterMs: config.maxGapMs,
-        },
-        speedAt(samples, renderTime),
+      const result = renderFrame(
+        frameSide.get(),
+        history.get(),
+        noiseFloor.get(),
+        frame.timestamp,
+        performance.now(),
+        view.get(),
+        config,
       );
-      filter.set(next);
-      camera.set(axesFromQuaternion(next.orientation));
+      frameSide.set(result.state);
+      renderDelay.set(result.state.delay.delay);
+      if (result.orientation !== null) camera.set(axesFromQuaternion(result.orientation));
     },
-    [camera, filter, frameClock, history, view],
+    [camera, frameSide, history, noiseFloor, renderDelay, view],
   );
 
   const frameLoop = useFrameCallback(onFrame, enabled);
@@ -115,5 +103,7 @@ export function useSmoothedRotation({ fieldOfView, fusion, enabled = true }: Opt
     observer: location.observer,
     /** null = true-north correction not known yet (magnetic north is used meanwhile). */
     declination: location.declination,
+    /** Learned on this phone (diagnostics): gyroscope noise floor (°/s) and drawing delay (ms). */
+    learned: { noiseFloor, renderDelay },
   };
 }

@@ -11,7 +11,7 @@ const MIN_DELIVERY_MS = 5; // fastest simulated delivery, which the clock sync a
 // Step evenness is measured after the clock sync has found the fastest delivery (1 s).
 const SETTLED_FRAMES = 90;
 
-function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
+function runSimulationTests({ Q, Sm, P, A }, settings, { quiet = false } = {}) {
   const S = settings;
   const failed = [];
   const check = (name, ok, detail) => {
@@ -50,51 +50,58 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
   };
   const angleDeg = (a, b) => Q.angleBetween(a, b) / D;
   const toDp = (deg, fov) => (deg * SCREEN_DP) / fov;
+  // True rotation rate of a motion at time t around the device's own axes (what a gyroscope
+  // measures), as a vector in degrees per second.
+  const angularVelocity = (truth, t) => {
+    const a = truth(t - 0.5), b = truth(t + 0.5);
+    let d = multiply({ w: a.w, x: -a.x, y: -a.y, z: -a.z }, b);
+    if (d.w < 0) d = { w: -d.w, x: -d.x, y: -d.y, z: -d.z };
+    const s = Math.hypot(d.x, d.y, d.z);
+    const k = s < 1e-12 ? 0 : ((2 * Math.atan2(s, d.w)) / s / D) * 1000;
+    return { x: d.x * k, y: d.y * k, z: d.z * k };
+  };
 
-  // Sensor noise like the real recording: slow wobble (first-order, corner S.noiseCornerHz)
-  // with S.noise degrees RMS of pointing error. The gyroscope reports the true rotation speed
-  // plus noise of S.gyroNoise degrees/second per axis.
-  function simulate({ truth, seconds, fov, noisy = false, useSensorTime = true, filter = true, gyro = true }) {
+  // Sensor noise like the real recording: slow wobble (first-order, corner noiseCornerHz)
+  // with `noise` degrees RMS of pointing error. The gyroscope reports the true rotation speed
+  // plus `gyroNoise` degrees/second per axis. Readings reach JavaScript 5 ms plus up to
+  // `deliveryJitterMs` after they are measured. Runs the app's own pipeline (smoothingPipeline.ts).
+  function simulate({ truth, seconds, fov, noisy = false, useSensorTime = true, filter = true, gyro = true, phone = {} }) {
+    const X = { ...S, ...phone };
     const samples = [];
-    const perAxis = (S.noise * D) / Math.SQRT2;
+    const perAxis = (X.noise * D) / Math.SQRT2;
     const n = [gauss() * perAxis, gauss() * perAxis, gauss() * perAxis];
     for (let t = 0, previous = 0; t < seconds * 1000; previous = t) {
-      t += S.sensorPeriodMs + (rnd() - 0.5) * 2;
+      t += X.sensorPeriodMs + (rnd() - 0.5) * 2;
       let q = truth(t);
       if (noisy) {
-        const a = Math.exp((-2 * Math.PI * S.noiseCornerHz * (t - previous)) / 1000);
+        const a = Math.exp((-2 * Math.PI * X.noiseCornerHz * (t - previous)) / 1000);
         for (let i = 0; i < 3; i++) n[i] = a * n[i] + Math.sqrt(1 - a * a) * perAxis * gauss();
         q = multiply(axisAngle(n, Math.hypot(...n)), q);
       }
-      const trueSpeed = angleDeg(truth(t - 0.5), truth(t + 0.5)) * 1000;
-      const speed = gyro ? Math.hypot(trueSpeed + gauss() * S.gyroNoise, gauss() * S.gyroNoise, gauss() * S.gyroNoise) : null;
-      samples.push({ sensorTime: t, arrival: t + 5 + rnd() * 6 + 1000, q, speed });
+      const w = angularVelocity(truth, t);
+      const velocity = gyro
+        ? { x: w.x + gauss() * X.gyroNoise, y: w.y + gauss() * X.gyroNoise, z: w.z + gauss() * X.gyroNoise }
+        : null;
+      samples.push({ sensorTime: t, arrival: t + 5 + rnd() * X.deliveryJitterMs + 1000, q, velocity });
     }
-    const filterSettings = {
-      minCutoff: Sm.minCutoffForFieldOfView(fov, S.cutoffPerDegree, S.maxStillCutoff),
-      beta: S.beta,
-      derivativeCutoff: S.derivativeCutoff,
-      speedNoiseFloor: S.speedNoiseFloor,
-      resetAfterMs: S.maxGapMs,
-    };
-    let history = [], sync = null, state = null, k = 0;
+    // Without the filter: a cutoff so high that each frame shows the blended reading as is.
+    const settings = filter ? X : { ...X, cutoffPerDegree: 1e9, maxStillCutoff: 1e9 };
+    let side = P.initialSampleSide(settings);
+    let frameSide = P.initialFrameSide(settings);
+    let k = 0;
     const frames = [];
     for (let now = 1050; now < 1000 + seconds * 1000; now += FRAME_MS) {
       while (k < samples.length && samples[k].arrival <= now) {
         const s = samples[k++];
-        let time = s.arrival;
-        if (useSensorTime) {
-          const synced = Sm.syncClock(sync, s.sensorTime, s.arrival, S.clockCreepMs);
-          sync = synced.sync;
-          time = synced.localTime;
-        }
-        history = Sm.addSample(history, { time, orientation: s.q, speed: s.speed }, S.historyLength);
+        side = P.acceptSample(side, { sensorTime: useSensorTime ? s.sensorTime : null, arrival: s.arrival, orientation: s.q, velocity: s.velocity }, settings);
       }
-      const renderTime = now - S.interpolationDelayMs;
-      const pose = Sm.poseAt(history, renderTime, S.maxGapMs);
-      if (!pose) continue;
-      state = filter ? Sm.oneEuroStep(state, pose, now, filterSettings, Sm.speedAt(history, renderTime)) : { orientation: pose };
-      frames.push({ now, truthNow: truth(now - 1000), out: state.orientation });
+      // The frame clock is a different clock; the frame callback runs up to 2 ms after the frame.
+      const result = P.renderFrame(frameSide, side.history, side.noise.floor, now - 1500, now + rnd() * 2, fov, settings);
+      frameSide = result.state;
+      if (!result.orientation) continue;
+      const newest = side.history[side.history.length - 1].time;
+      const renderTime = now - 1500 + frameSide.clock.offset - frameSide.delay.delay;
+      frames.push({ now, truthNow: truth(now - 1000), out: result.orientation, delay: frameSide.delay.delay, outOfReadings: renderTime > newest, floor: side.noise.floor });
     }
     return frames;
   }
@@ -112,7 +119,7 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
   if (!quiet) console.log("== Blending (fix 1)");
   {
     const a = camera(10, 20), b = camera(50, 40);
-    const h = [{ time: 0, orientation: a, speed: null }, { time: 100, orientation: b, speed: null }];
+    const h = [{ time: 0, orientation: a, velocity: null }, { time: 100, orientation: b, velocity: null }];
     check("1 exact at sample times", angleDeg(Sm.poseAt(h, 0, 200), a) < 1e-9 && angleDeg(Sm.poseAt(h, 100, 200), b) < 1e-9);
     const mid = Sm.poseAt(h, 50, 200), half = angleDeg(a, b) / 2;
     check(
@@ -121,7 +128,7 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
       `${angleDeg(a, mid).toFixed(6)} vs ${half.toFixed(6)}`,
     );
     const c = camera(359, 0), e = camera(1, 0);
-    const m = Sm.poseAt([{ time: 0, orientation: c, speed: null }, { time: 10, orientation: { w: -e.w, x: -e.x, y: -e.y, z: -e.z }, speed: null }], 5, 200);
+    const m = Sm.poseAt([{ time: 0, orientation: c, velocity: null }, { time: 10, orientation: { w: -e.w, x: -e.x, y: -e.y, z: -e.z }, velocity: null }], 5, 200);
     const f = forward(m);
     const az = (Math.atan2(f[0], f[1]) / D + 360) % 360;
     check("3 short way round (359 to 1 deg, written as -q)", Math.abs(((az + 180) % 360) - 180) < 1e-6, `midpoint az ${az.toFixed(6)}`);
@@ -140,14 +147,19 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
   }
   {
     const a = camera(0, 0), b = camera(20, 0);
-    check("6a one sample only: use it", angleDeg(Sm.poseAt([{ time: 5, orientation: a, speed: null }], 100, 200), a) < 1e-12);
-    check("6b past newest: hold newest", angleDeg(Sm.poseAt([{ time: 0, orientation: a, speed: null }, { time: 10, orientation: b, speed: null }], 50, 200), b) < 1e-12);
-    check("6c gap over 200 ms: jump, no slow sweep", angleDeg(Sm.poseAt([{ time: 0, orientation: a, speed: null }, { time: 500, orientation: b, speed: null }], 100, 200), b) < 1e-12);
-    const h = Sm.addSample(Sm.addSample([], { time: 10, orientation: a, speed: null }, 8), { time: 5, orientation: b, speed: null }, 8);
+    check("6a one sample only: use it", angleDeg(Sm.poseAt([{ time: 5, orientation: a, velocity: null }], 100, 200), a) < 1e-12);
+    check("6b past newest: hold newest", angleDeg(Sm.poseAt([{ time: 0, orientation: a, velocity: null }, { time: 10, orientation: b, velocity: null }], 50, 200), b) < 1e-12);
+    check("6c gap over 200 ms: jump, no slow sweep", angleDeg(Sm.poseAt([{ time: 0, orientation: a, velocity: null }, { time: 500, orientation: b, velocity: null }], 100, 200), b) < 1e-12);
+    const h = Sm.addSample(Sm.addSample([], { time: 10, orientation: a, velocity: null }, 8), { time: 5, orientation: b, velocity: null }, 8);
     check("6d out-of-order sample ignored", h.length === 1 && h[0].time === 10);
     const plain = { minCutoff: 1, beta: 0, derivativeCutoff: 1, speedNoiseFloor: 0, resetAfterMs: 200 };
     const restarted = Sm.oneEuroStep(Sm.oneEuroStep(null, a, 0, plain), b, 1000, plain);
     check("6e filter restarts after a pause", angleDeg(restarted.orientation, b) < 1e-12);
+    const spinning = (ms) => camera((30 * ms) / 1000, 20);
+    const predicted = Sm.poseAt([{ time: 0, orientation: spinning(0), velocity: angularVelocity(spinning, 0) }], 30, 200, 50);
+    check("6f past newest with a gyroscope: continues the measured turn", angleDeg(predicted, spinning(30)) < 0.001, `30 ms ahead at 30 deg/s, error ${angleDeg(predicted, spinning(30)).toExponential(1)} deg`);
+    const capped = Sm.poseAt([{ time: 0, orientation: spinning(0), velocity: angularVelocity(spinning, 0) }], 500, 200, 50);
+    check("6g prediction stops after 50 ms", Math.abs(angleDeg(capped, spinning(0)) - 1.5) < 0.001, `${angleDeg(capped, spinning(0)).toFixed(4)} deg turned (50 ms at 30 deg/s = 1.5)`);
   }
   {
     const spin = (t) => multiply(axisAngle([0, 0, 1], ((30 * t) / 1000) * D), camera(0, 89.9));
@@ -155,7 +167,7 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
     const spread = stepSpreadPercent(stepsOf(frames, SETTLED_FRAMES));
     let maxError = 0;
     for (const f of frames.slice(SETTLED_FRAMES)) {
-      maxError = Math.max(maxError, angleDeg(f.out, spin(f.now - 1000 - S.interpolationDelayMs - MIN_DELIVERY_MS)));
+      maxError = Math.max(maxError, angleDeg(f.out, spin(f.now - 1000 - f.delay - MIN_DELIVERY_MS)));
     }
     check("7 straight up, spinning: even steps, follows exactly", spread <= 5 && maxError < 0.05, `steps ${spread.toFixed(2)}%, error ${maxError.toFixed(4)} deg`);
   }
@@ -224,6 +236,68 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
   {
     const spread = stepSpreadPercent(stepsOf(simulate({ truth: turn, seconds: 4, fov: 5 }), 120));
     check("13 both together: even steps in a steady turn (target <= 5%)", spread <= 5, `${spread.toFixed(2)}%`);
+  }
+
+  if (!quiet) console.log("\n== Learned on each phone (simulated other phones)");
+  {
+    // A phone held by hand never shows a quiet window: the floor must keep its starting value.
+    let state = A.initialNoiseFloor(S.speedNoiseFloor);
+    let highest = 0;
+    for (let t = 0; t < 180000; t += 16.5) {
+      const size = 1 + Math.abs(gauss()) * 0.7;
+      const v = [gauss(), gauss(), gauss()], n = Math.hypot(...v);
+      state = A.updateNoiseFloor(state, { x: (v[0] / n) * size, y: (v[1] / n) * size, z: (v[2] / n) * size }, t, S.noiseFloor);
+      highest = Math.max(highest, state.floor);
+    }
+    check("14a hand tremor alone never becomes the noise floor", highest === S.speedNoiseFloor, `floor stayed ${highest.toFixed(2)} deg/s after 3 min hand-held`);
+  }
+  {
+    // Slow steady aiming (0.5 deg/s, quieter than the cap) for 3 minutes must not be learned.
+    let state = A.initialNoiseFloor(S.speedNoiseFloor);
+    let highest = 0;
+    for (let t = 0; t < 180000; t += 16.5) {
+      const g = () => gauss() * S.gyroNoise;
+      state = A.updateNoiseFloor(state, { x: g(), y: g(), z: 0.5 + g() }, t, S.noiseFloor);
+      highest = Math.max(highest, state.floor);
+    }
+    check("14b slow steady aiming never becomes the noise floor", highest === S.speedNoiseFloor, `floor stayed ${highest.toFixed(2)} deg/s after 3 min at 0.5 deg/s`);
+  }
+  const phones = [
+    ["quiet gyroscope (0.5x)", { gyroNoise: S.gyroNoise * 0.5 }],
+    ["noisy gyroscope (3x)", { gyroNoise: S.gyroNoise * 3 }],
+    ["30 readings/s", { sensorPeriodMs: 33.3 }],
+    ["100 readings/s", { sensorPeriodMs: 10 }],
+    ["busy JavaScript (up to 25 ms late)", { deliveryJitterMs: 20 }],
+  ];
+  for (const [name, phone] of phones) {
+    const X = { ...S, ...phone };
+    const still = camera(120, 35);
+    const stillFrames = simulate({ truth: () => still, seconds: 30, fov: 5, noisy: true, phone }).slice(180);
+    // True 99th percentile of this phone's still gyroscope speed.
+    const speeds = [];
+    for (let i = 0; i < 20000; i++) speeds.push(Math.hypot(gauss() * X.gyroNoise, gauss() * X.gyroNoise, gauss() * X.gyroNoise));
+    speeds.sort((a, b) => a - b);
+    const truthFloor = Math.min(S.noiseFloor.max, Math.max(S.noiseFloor.min, speeds[Math.floor(0.99 * speeds.length)]));
+    const learnedFloor = stillFrames[stillFrames.length - 1].floor;
+    const misses = (100 * stillFrames.filter((f) => f.outOfReadings).length) / stillFrames.length;
+    const readings = [];
+    for (let i = 0; i < stillFrames.length; i += 3) readings.push(forward(stillFrames[i].out));
+    const shake = toDp(shakeDeg(readings), 5);
+    const turnFrames = simulate({ truth: turn, seconds: 6, fov: 40, phone }).slice(360);
+    const lag = (Math.max(...turnFrames.map((f) => angleDeg(f.out, f.truthNow))) / 30) * 1000;
+    const spread = stepSpreadPercent(stepsOf(turnFrames, 1));
+    const slow = (t) => camera((0.5 * t) / 1000, 30);
+    const slowFrames = simulate({ truth: slow, seconds: 20, fov: 1, noisy: true, phone }).filter((f) => f.now > 11000);
+    const slowLag = (slowFrames.reduce((a, f) => a + angleDeg(f.out, f.truthNow), 0) / slowFrames.length / 0.5) * 1000;
+    const delay = turnFrames[turnFrames.length - 1].delay;
+    const ok =
+      Math.abs(learnedFloor - truthFloor) <= 0.15 * truthFloor && misses < 1 && shake <= 1 && lag <= 50 && slowLag <= 200 && spread <= 5;
+    check(
+      `14 ${name}: learns its settings, all targets met`,
+      ok,
+      `floor ${learnedFloor.toFixed(3)} vs true ${truthFloor.toFixed(3)} deg/s, delay ${delay.toFixed(1)} ms, ` +
+        `out of readings ${misses.toFixed(2)}%, shake ${shake.toFixed(2)} dp, lag ${lag.toFixed(0)} ms, slow aim ${slowLag.toFixed(0)} ms, steps ${spread.toFixed(1)}%`,
+    );
   }
 
   return failed;

@@ -5,7 +5,7 @@ import {
   computeHorizontalPointing,
   computeRotationMatrix,
 } from "../math/pointing";
-import type { EquatorialPointing, HorizontalPointing, RotationMatrix } from "../types";
+import type { EquatorialPointing, HorizontalPointing, RotationMatrix, Vec3 } from "../types";
 import { type AttitudeSample, useDeviceAttitude } from "./useDeviceAttitude";
 import { useObserverLocation } from "./useObserverLocation";
 import { useRefSnapshot } from "./useRefSnapshot";
@@ -22,8 +22,8 @@ export type PipelineSample = {
   rotation: RotationMatrix;
   /** Sensor-clock measurement time in ms (see AttitudeSample.sensorTime). */
   sensorTime: number | null;
-  /** Gyroscope rotation speed in degrees per second (see AttitudeSample.rotationSpeed). */
-  rotationSpeed: number | null;
+  /** Gyroscope rotation, °/s around the device axes (see AttitudeSample.rotationVelocity). */
+  rotationVelocity: Vec3 | null;
 };
 
 export type PointingHookOptions<T> = {
@@ -72,7 +72,7 @@ function usePointingPipeline({
         ? computeEquatorialPointing(sample.attitude, correction, observer, date)
         : null,
       sensorTime: sample.sensorTime,
-      rotationSpeed: sample.rotationSpeed,
+      rotationVelocity: sample.rotationVelocity,
     });
   }, []);
 
