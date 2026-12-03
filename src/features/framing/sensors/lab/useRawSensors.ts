@@ -1,5 +1,6 @@
 import { Accelerometer, Gyroscope, Magnetometer } from "expo-sensors";
 import { useCallback, useEffect, useRef } from "react";
+import { Platform } from "react-native";
 import { SENSOR_CONFIG } from "../config";
 import { RAD } from "../math/angles";
 import { useAppActive } from "../hooks/useAppActive";
@@ -31,7 +32,10 @@ export const EMPTY_RAW_SNAPSHOT: RawSensorSnapshot = {
  * Diagnostics only: raw readings, measured sample rates, and gyro drift.
  * @param enabled Set false to pause (e.g. screen not focused). Also pauses in the background.
  */
-export function useRawSensors(enabled = true, intervalMs = SENSOR_CONFIG.sampleIntervalMs) {
+export function useRawSensors(
+  enabled = true,
+  intervalMs = Platform.select(SENSOR_CONFIG.sampleIntervalMs),
+) {
   const snapshot = useRef<RawSensorSnapshot>(EMPTY_RAW_SNAPSHOT);
   const drift = useRef({ angle: ZERO, start: 0, lastTimestamp: 0 });
 

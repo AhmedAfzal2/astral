@@ -59,7 +59,7 @@ function runSimulationTests({ Q, Sm }, settings, { quiet = false } = {}) {
     const perAxis = (S.noise * D) / Math.SQRT2;
     const n = [gauss() * perAxis, gauss() * perAxis, gauss() * perAxis];
     for (let t = 0, previous = 0; t < seconds * 1000; previous = t) {
-      t += 17.5 + (rnd() - 0.5) * 2;
+      t += S.sensorPeriodMs + (rnd() - 0.5) * 2;
       let q = truth(t);
       if (noisy) {
         const a = Math.exp((-2 * Math.PI * S.noiseCornerHz * (t - previous)) / 1000);

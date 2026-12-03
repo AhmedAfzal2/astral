@@ -1,6 +1,10 @@
 export const SENSOR_CONFIG = {
-  /** How often native sensors deliver samples (16 ms ≈ 60 Hz). */
-  sampleIntervalMs: 16,
+  /**
+   * Requested time between sensor samples per platform, chosen for ~60 samples per second
+   * (read it with `Platform.select`). iOS uses it exactly (1000/60 ms). Android (expo-sensors)
+   * passes a sample on only after MORE than this many whole ms, so 15 ms gives ~16-17 ms.
+   */
+  sampleIntervalMs: { android: 15, default: 1000 / 60 },
   /** How often React state is updated for UI readouts (10 Hz is enough for text). */
   publishIntervalMs: 100,
   /**

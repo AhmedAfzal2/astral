@@ -45,6 +45,8 @@ const settings = {
   noise: 0.035,
   noiseCornerHz: 0.3,
   gyroNoise: 0.055,
+  // Time between sensor samples delivered on Android with a 15 ms request (~60 per second).
+  sensorPeriodMs: 16.5,
   ...JSON.parse(process.argv[2] || "{}"),
 };
 

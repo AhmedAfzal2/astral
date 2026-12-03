@@ -1,5 +1,6 @@
 import { DeviceMotion, Gyroscope, Magnetometer } from "expo-sensors";
 import { useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { SENSOR_CONFIG } from "../config";
 import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
@@ -76,7 +77,7 @@ async function isAvailable(sensor: { isAvailableAsync(): Promise<boolean> }) {
  */
 export function useDeviceAttitude({
   onSample,
-  sampleIntervalMs = SENSOR_CONFIG.sampleIntervalMs,
+  sampleIntervalMs = Platform.select(SENSOR_CONFIG.sampleIntervalMs),
   fusion = SENSOR_CONFIG.fusion.enabled,
   enabled = true,
 }: Options = {}) {
