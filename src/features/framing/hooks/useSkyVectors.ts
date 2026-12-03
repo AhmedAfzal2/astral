@@ -1,49 +1,40 @@
 import { useMemo } from "react";
-import { SkyVector, StarRecord } from "../types";
-import { DEG2RAD, getLocalSiderealTimeRad } from "../utils";
+import { SkyVectors } from "../types";
+import { getLocalSiderealTimeRad } from "../utils";
 
-// computes 3d ENU vectors for stars given latlon and RA dec
+// Computes 3D ENU unit vectors for stars given observer lat/lon (radians) and RA/Dec (radians)
 export default function useSkyVectors(
-  rawStars: StarRecord[],
+  ras: Float32Array,
+  decs: Float32Array,
   lat: number,
   lon: number,
-): SkyVector[] {
-  const skyVectors = useMemo(() => {
-    const stars = rawStars as StarRecord[];
+): SkyVectors {
+  return useMemo(() => {
+    const count = ras.length;
+    const xs = new Float32Array(count);
+    const ys = new Float32Array(count);
+    const zs = new Float32Array(count);
+
     const lst = getLocalSiderealTimeRad(new Date(), lon);
+    const sinLat = Math.sin(lat);
+    const cosLat = Math.cos(lat);
 
-    const sample = stars[0];
-    const isDegrees = sample ? Math.abs(sample.d) > 2 || sample.r > 6.3 : false;
+    for (let i = 0; i < count; i++) {
+      const ra = ras[i];
+      const dec = decs[i];
 
-    return stars
-      .filter((s) => s.m <= 6.5)
-      .map((s) => {
-        const raRad = isDegrees ? s.r * DEG2RAD : s.r;
-        const decRad = isDegrees ? s.d * DEG2RAD : s.d;
+      const ha = lst - ra;
+      const sinHa = Math.sin(ha);
+      const cosHa = Math.cos(ha);
+      const sinDec = Math.sin(dec);
+      const cosDec = Math.cos(dec);
 
-        const ha = lst - raRad;
-        const sinAlt =
-          Math.sin(decRad) * Math.sin(lat) +
-          Math.cos(decRad) * Math.cos(lat) * Math.cos(ha);
-        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+      // Direct ENU unit components (avoids Math.asin and Math.atan2)
+      xs[i] = -cosDec * sinHa; // East
+      ys[i] = cosLat * sinDec - sinLat * cosDec * cosHa; // North
+      zs[i] = sinLat * sinDec + cosLat * cosDec * cosHa; // Up
+    }
 
-        const y = -Math.sin(ha) * Math.cos(decRad);
-        const x =
-          Math.cos(lat) * Math.sin(decRad) -
-          Math.sin(lat) * Math.cos(decRad) * Math.cos(ha);
-        const az = Math.atan2(y, x);
-
-        const cosAlt = Math.cos(alt);
-        return {
-          id: s.i,
-          name: s.n,
-          mag: s.m,
-          tint: s.c,
-          vx: cosAlt * Math.sin(az), // East
-          vy: cosAlt * Math.cos(az), // North
-          vz: Math.sin(alt), // Up
-        };
-      });
-  }, [lat, lon]);
-  return skyVectors;
+    return { xs, ys, zs };
+  }, [ras, decs, lat, lon]);
 }
