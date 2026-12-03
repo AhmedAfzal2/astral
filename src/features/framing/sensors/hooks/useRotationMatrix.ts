@@ -26,6 +26,8 @@ export function useRotationMatrix({
     matrix: latest,
     /** Throttled copy, only updated when `publishIntervalMs` > 0. */
     snapshot: pointing,
+    /** null until the GPS location is known. */
+    observer: location.observer,
     /** null = true-north correction not known yet (magnetic north is used meanwhile). */
     declination: location.declination,
   };

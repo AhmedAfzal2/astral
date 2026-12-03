@@ -102,6 +102,14 @@ export function SensorLabScreen() {
         <Row label="r (right edge)" value={m ? formatEnu(m.r) : "-"} />
         <Row label="u (screen top)" value={m ? formatEnu(m.u) : "-"} />
         <Row label="f (camera)" value={m ? formatEnu(m.f) : "-"} />
+        <Row
+          label="observer"
+          value={
+            rotation.observer
+              ? `${rotation.observer.latitude.toFixed(4)}, ${rotation.observer.longitude.toFixed(4)}`
+              : "-"
+          }
+        />
       </Section>
 
       <Section
