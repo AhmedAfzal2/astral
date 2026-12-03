@@ -29,6 +29,11 @@ export type AttitudeSample = {
   still: boolean | null;
   /** Unix time in ms. */
   timestamp: number;
+  /**
+   * When the sensor measured this sample, in ms on the sensor's own clock (not Unix time).
+   * More precise than `timestamp`, which includes the varying delivery delay. null if unknown.
+   */
+  sensorTime: number | null;
 };
 
 type Options = {
@@ -98,7 +103,12 @@ export function useDeviceAttitude({
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     const subscriptions: { remove: () => void }[] = [];
 
-    const emit = (attitude: DeviceAttitude, fused: boolean, still: boolean | null = null) => {
+    const emit = (
+      attitude: DeviceAttitude,
+      fused: boolean,
+      still: boolean | null = null,
+      sensorTime: number | null = null,
+    ) => {
       if (!smoothGravity || !smoothField) return;
       const sample: AttitudeSample = {
         attitude,
@@ -110,6 +120,7 @@ export function useDeviceAttitude({
         magneticDip: magnetic.smoothedDip,
         still,
         timestamp: Date.now(),
+        sensorTime,
       };
       latest.current = sample;
       if (!receivedData) {
@@ -184,7 +195,7 @@ export function useDeviceAttitude({
             if (!measured) return;
             if (!fusionState) {
               fusionState = initFusion(measured);
-              emit(fusionState.attitude, true, false);
+              emit(fusionState.attitude, true, false, timestamp * 1000);
               return;
             }
 
@@ -209,7 +220,12 @@ export function useDeviceAttitude({
               },
               SENSOR_CONFIG.fusion,
             );
-            emit(fusionState.attitude, true, isStill(fusionState, SENSOR_CONFIG.fusion));
+            emit(
+              fusionState.attitude,
+              true,
+              isStill(fusionState, SENSOR_CONFIG.fusion),
+              timestamp * 1000,
+            );
           }),
         );
       }

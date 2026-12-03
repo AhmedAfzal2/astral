@@ -36,6 +36,28 @@ export const SENSOR_CONFIG = {
    * appear up to ~0.5° higher than they are). Azimuth/altitude outputs are unaffected.
    */
   refraction: true,
+  /**
+   * Smooth on-screen motion (see math/smoothing.ts). Chosen against fixed targets using a
+   * 60 s recording from a still Pixel 7a plus simulated turns (57 Hz sensor, 90 Hz screen):
+   * shake ≤ 1 dp (≤ 2 dp at 1° zoom), lag ≤ 50 ms at 30°/s, settles within 300 ms,
+   * never overshoots, steps even within 5%.
+   */
+  smoothing: {
+    /** Draw this far in the past so a sample exists on both sides (one sample + delivery jitter). */
+    interpolationDelayMs: 25,
+    /** Longer gaps (e.g. app paused) jump instead of sweeping slowly. */
+    maxGapMs: 200,
+    historyLength: 8,
+    /** How fast the sensor-to-local clock offset may grow (ms per sample), to follow drift. */
+    clockCreepMs: 0.01,
+    /** Still cutoff per degree of field of view (Hz/°): zoomed in = steadier. */
+    cutoffPerDegree: 0.04,
+    maxStillCutoff: 5,
+    /** Cutoff rise per °/s of rotation: less lag when moving. */
+    beta: 0.3,
+    /** Cutoff for the angular velocity estimate (Hz). */
+    derivativeCutoff: 0.5,
+  },
   /** If no valid sensor data arrives within this time, status becomes "no-data". */
   noDataTimeoutMs: 3000,
   /** When to trust the magnetometer for heading (see math/magnetic.ts). */

@@ -20,6 +20,8 @@ export type PipelineSample = {
   /** null until the GPS location is known. */
   equatorial: EquatorialPointing | null;
   rotation: RotationMatrix;
+  /** Sensor-clock measurement time in ms (see AttitudeSample.sensorTime). */
+  sensorTime: number | null;
 };
 
 export type PointingHookOptions<T> = {
@@ -67,6 +69,7 @@ function usePointingPipeline({
       equatorial: observer
         ? computeEquatorialPointing(sample.attitude, correction, observer, date)
         : null,
+      sensorTime: sample.sensorTime,
     });
   }, []);
 
