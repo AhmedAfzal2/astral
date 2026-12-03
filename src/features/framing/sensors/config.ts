@@ -41,10 +41,11 @@ export const SENSOR_CONFIG = {
    */
   refraction: true,
   /**
-   * Smooth on-screen motion (see math/smoothing.ts). Chosen against fixed targets using a
-   * 60 s recording from a still Pixel 7a plus simulated turns (57 Hz sensor, 90 Hz screen):
-   * shake ≤ 1 dp (≤ 2 dp at 1° zoom), lag ≤ 50 ms at 30°/s, settles within 300 ms,
-   * never overshoots, steps even within 5%.
+   * Smooth on-screen motion (see math/smoothing.ts), driven by the gyroscope's rotation speed.
+   * Chosen against fixed targets (scripts/sensor-tests) using Pixel 7a recordings (still on a
+   * table, hand-held moves) and simulation at ~60 Hz sensor / 90 Hz screen: shake ≤ 1 dp on a
+   * mount (≤ 2 dp at 1° zoom), follows the hand when held, lag ≤ 50 ms at 30°/s and ≤ 200 ms
+   * when slowly aiming at 1° zoom, settles within 300 ms, never overshoots, steps even within 5%.
    */
   smoothing: {
     /** Draw this far in the past so a sample exists on both sides (one sample + delivery jitter). */

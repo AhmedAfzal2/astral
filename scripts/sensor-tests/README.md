@@ -15,14 +15,17 @@ node scripts/sensor-tests/run.js "{\"beta\":0.4,\"seed\":11}"
 
 ## What runs
 
-- `simulation.js`: blending and filter tests on a simulated phone (57 Hz sensor with timing
-  jitter, 5 to 11 ms delivery delay, 90 Hz screen). Noise is modelled on the recordings:
+- `simulation.js`: blending and filter tests on a simulated phone (sensor at ~60 Hz with timing
+  jitter, set by `sensorPeriodMs`; 5 to 11 ms delivery delay; 90 Hz screen). Noise is modelled on the recordings:
   0.035° RMS mostly slower than 1 Hz, and gyroscope noise of 0.055°/s per axis.
 - `replay.js`: replays real recordings through the same code as `useSmoothedRotation`.
 - `fixtures/`, recorded on a Pixel 7a (`sensorTimeMs,arrivalMs,w,x,y,z,gyroSpeedDegPerSec`):
   - `pixel7a-still-table-60s.csv`: lying still on a table.
   - `pixel7a-handheld-moves-116s.csv`: held by hand, then slow aim, medium aim, a normal turn
     and fast turns (phases listed in `run.js`).
+  - `wmm2025-test-values.txt`: NOAA's official World Magnetic Model test values (public domain,
+    https://www.ncei.noaa.gov/products/world-magnetic-model), used by `geomagnetic.js` to check
+    `sensors/math/geomagnetic.ts`. All 100 points must match within 0.01°.
 
 Shake is measured like the Sensor Lab "Smoothing" card: wobble within 2 s windows.
 

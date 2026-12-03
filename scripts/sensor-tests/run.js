@@ -5,6 +5,7 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { runGeomagneticTests } = require("./geomagnetic");
 const { runMovingReplay, runStillReplay } = require("./replay");
 const { runSimulationTests } = require("./simulation");
 
@@ -27,6 +28,7 @@ const compiled = spawnSync(
     "--skipLibCheck",
     path.join(sensors, "config.ts"),
     path.join(sensors, "math/smoothing.ts"),
+    path.join(sensors, "math/geomagnetic.ts"),
   ],
   { stdio: "inherit" },
 );
@@ -36,6 +38,7 @@ const { SENSOR_CONFIG } = require(path.join(outDir, "config.js"));
 const lib = {
   Q: require(path.join(outDir, "math/quaternion.js")),
   Sm: require(path.join(outDir, "math/smoothing.js")),
+  Geo: require(path.join(outDir, "math/geomagnetic.js")),
 };
 const settings = {
   ...SENSOR_CONFIG.smoothing,
@@ -66,6 +69,8 @@ const failed = runSimulationTests(lib, settings);
 console.log("\n== Real recordings (Pixel 7a)");
 failed.push(...runStillReplay(lib, settings, path.join(fixtures, "pixel7a-still-table-60s.csv")));
 failed.push(...runMovingReplay(lib, settings, path.join(fixtures, "pixel7a-handheld-moves-116s.csv"), handheldPhases));
+console.log("\n== Magnetic declination (WMM2025)");
+failed.push(...runGeomagneticTests(lib, path.join(fixtures, "wmm2025-test-values.txt")));
 fs.rmSync(outDir, { recursive: true, force: true });
 
 console.log(`\n${failed.length === 0 ? "ALL PASS" : `${failed.length} FAILED`}`);

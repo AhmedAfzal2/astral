@@ -1,5 +1,5 @@
 // Simulation tests for sensors/math/smoothing.ts against the agreed targets.
-// Simulates the phone: sensor at ~57 Hz with timing jitter, 5 to 11 ms delivery delay
+// Simulates the phone: sensor every settings.sensorPeriodMs with timing jitter, 5 to 11 ms delivery delay
 // to JavaScript, and drawing at 90 Hz.
 
 const { shakeDeg } = require("./replay");
