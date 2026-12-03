@@ -59,7 +59,9 @@ export function loadStarCatalog(): Promise<StarCatalog> {
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
-    const asset = Asset.fromModule(require("@/assets/stars.bin"));
+    const asset = Asset.fromModule(
+      require("../../../assets/catalogs/stars_catalog.bin"),
+    );
     await asset.downloadAsync();
 
     const file = new File(asset.localUri!);

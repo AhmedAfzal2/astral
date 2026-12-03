@@ -23,6 +23,7 @@ import { MAX_FOV } from "@/features/framing/utils";
 
 const DEG2RAD = Math.PI / 180;
 
+const EMPTY_FLOAT32 = new Float32Array(0);
 const TINT_COLORS = ["#9bb0ff", "#cad7ff", "#f8f7ff", "#ffe2a8", "#ffb27a"];
 
 // Compute magnitude cutoff based on current FOV
@@ -45,13 +46,6 @@ export default function FramingTestScreen() {
       loadStarCatalog().then(setCatalog);
     }
   }, [catalog]);
-
-  if (!catalog)
-    return (
-      <View className="flex items-center justify-center h-full w-full">
-        <Text>Loading</Text>
-      </View>
-    );
 
   const [cameraFrame, setCameraFrame] = useState<CameraFrame>({
     az: 180,
@@ -77,8 +71,8 @@ export default function FramingTestScreen() {
   const { gesture, zoomBy } = usePanning(width, onCameraFrame);
 
   const skyVectors = useSkyVectors(
-    catalog.ras,
-    catalog.decs,
+    catalog?.ras ?? EMPTY_FLOAT32,
+    catalog?.decs ?? EMPTY_FLOAT32,
     observerLat,
     observerLon,
   );
@@ -88,7 +82,7 @@ export default function FramingTestScreen() {
   // Project visible stars onto the 2D screen whenever camera angles or FOV change
   const projectedStars = useProjectedStars(
     skyVectors,
-    catalog.mags,
+    catalog?.mags ?? EMPTY_FLOAT32,
     cameraFrame,
     width,
     height,
@@ -104,6 +98,10 @@ export default function FramingTestScreen() {
   const labelMagLimit = fov > 50 ? 1.8 : fov > 25 ? 2.8 : 3.8;
 
   const { starPaths, labelStars } = useMemo(() => {
+    if (!catalog) {
+      return { starPaths: [], labelStars: [] };
+    }
+
     const { count, indices, xs, ys, radii } = projectedStars;
     const builders = TINT_COLORS.map(() => Skia.PathBuilder.Make());
     const labels: { index: number; x: number; y: number; text: string }[] = [];
@@ -138,6 +136,13 @@ export default function FramingTestScreen() {
   // const focalPx = width / 2 / Math.tan((fovDeg * DEG2RAD) / 2);
   // const boxW = 2 * focalPx * Math.tan((7.1 * DEG2RAD) / 2);
   // const boxH = 2 * focalPx * Math.tan((4.7 * DEG2RAD) / 2);
+
+  if (!catalog)
+    return (
+      <View className="flex items-center justify-center h-full w-full">
+        <Text>Loading</Text>
+      </View>
+    );
 
   return (
     <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
