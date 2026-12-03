@@ -5,10 +5,11 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { runReplay } = require("./replay");
+const { runMovingReplay, runStillReplay } = require("./replay");
 const { runSimulationTests } = require("./simulation");
 
 const here = path.dirname(require.resolve("./replay"));
+const fixtures = path.join(here, "fixtures");
 const root = path.resolve(here, "../..");
 const sensors = path.join(root, "src/features/framing/sensors");
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "astral-sensor-tests-"));
@@ -39,16 +40,30 @@ const lib = {
 const settings = {
   ...SENSOR_CONFIG.smoothing,
   seed: 7,
-  // Measured from fixtures/pixel7a-still-60s.csv: 0.035 deg RMS, 77% of it below 1 Hz.
+  // Measured from the still recordings: about 0.03 deg RMS, mostly below 1 Hz,
+  // and a gyroscope reading of 0.09 deg/s on average (0.055 deg/s per axis).
   noise: 0.035,
   noiseCornerHz: 0.3,
+  gyroNoise: 0.055,
   ...JSON.parse(process.argv[2] || "{}"),
 };
 
 console.log("settings:", JSON.stringify(settings), "\n");
+// Phases of the hand-held recording, in seconds from its start.
+const handheldPhases = {
+  handHeld: [[21, 40], [59, 66]],
+  moving: [
+    ["slow aim", [41, 58]],
+    ["medium aim", [67, 77]],
+    ["normal turn", [84, 88]],
+    ["fast turns", [91, 96]],
+  ],
+};
+
 const failed = runSimulationTests(lib, settings);
-console.log("\n== Real recording (Pixel 7a lying still, 60 s)");
-failed.push(...runReplay(lib, settings, path.join(here, "fixtures/pixel7a-still-60s.csv")));
+console.log("\n== Real recordings (Pixel 7a)");
+failed.push(...runStillReplay(lib, settings, path.join(fixtures, "pixel7a-still-table-60s.csv")));
+failed.push(...runMovingReplay(lib, settings, path.join(fixtures, "pixel7a-handheld-moves-116s.csv"), handheldPhases));
 fs.rmSync(outDir, { recursive: true, force: true });
 
 console.log(`\n${failed.length === 0 ? "ALL PASS" : `${failed.length} FAILED`}`);

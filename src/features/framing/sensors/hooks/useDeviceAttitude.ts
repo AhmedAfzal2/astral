@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { SENSOR_CONFIG } from "../config";
 import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
-import { lowPass, normalize, scale, sub, vec3 } from "../math/vector";
+import { RAD } from "../math/angles";
+import { length, lowPass, normalize, scale, sub, vec3 } from "../math/vector";
 import {
   INITIAL_MAGNETIC_STATE,
   isSamplePlausible,
@@ -34,6 +35,12 @@ export type AttitudeSample = {
    * More precise than `timestamp`, which includes the varying delivery delay. null if unknown.
    */
   sensorTime: number | null;
+  /**
+   * How fast the phone is really turning, from the gyroscope with its learned bias removed
+   * (degrees per second). Unlike changes in `attitude`, it ignores compass and gravity
+   * corrections. null without gyroscope fusion.
+   */
+  rotationSpeed: number | null;
 };
 
 type Options = {
@@ -108,6 +115,7 @@ export function useDeviceAttitude({
       fused: boolean,
       still: boolean | null = null,
       sensorTime: number | null = null,
+      rotationSpeed: number | null = null,
     ) => {
       if (!smoothGravity || !smoothField) return;
       const sample: AttitudeSample = {
@@ -121,6 +129,7 @@ export function useDeviceAttitude({
         still,
         timestamp: Date.now(),
         sensorTime,
+        rotationSpeed,
       };
       latest.current = sample;
       if (!receivedData) {
@@ -195,7 +204,7 @@ export function useDeviceAttitude({
             if (!measured) return;
             if (!fusionState) {
               fusionState = initFusion(measured);
-              emit(fusionState.attitude, true, false, timestamp * 1000);
+              emit(fusionState.attitude, true, false, timestamp * 1000, rotationRate * RAD);
               return;
             }
 
@@ -225,6 +234,7 @@ export function useDeviceAttitude({
               true,
               isStill(fusionState, SENSOR_CONFIG.fusion),
               timestamp * 1000,
+              length(sub(vec3(x, y, z), fusionState.gyroBias)) * RAD,
             );
           }),
         );

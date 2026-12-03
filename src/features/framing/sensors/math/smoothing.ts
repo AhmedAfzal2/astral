@@ -1,7 +1,10 @@
 import { type Quaternion, slerp } from "./quaternion";
 
-/** An orientation and when it was measured, in local clock milliseconds. */
-export type PoseSample = { time: number; orientation: Quaternion };
+/**
+ * An orientation and when it was measured, in local clock milliseconds, with the gyroscope's
+ * rotation speed (degrees per second) or null without a gyroscope.
+ */
+export type PoseSample = { time: number; orientation: Quaternion; speed: number | null };
 
 /**
  * Maps sensor timestamps onto the local clock. Delivery to JavaScript is delayed by a
@@ -63,13 +66,35 @@ export function poseAt(
   return last.orientation;
 }
 
+/** Gyroscope speed at `time`, blended like `poseAt`. null if the samples have none. */
+export function speedAt(history: readonly PoseSample[], time: number): number | null {
+  "worklet";
+  if (history.length === 0) return null;
+  const first = history[0];
+  const last = history[history.length - 1];
+  if (time <= first.time) return first.speed;
+  if (time >= last.time) return last.speed;
+  for (let i = history.length - 1; i > 0; i--) {
+    const before = history[i - 1];
+    const after = history[i];
+    if (time >= before.time) {
+      if (before.speed === null || after.speed === null) return after.speed;
+      const t = (time - before.time) / (after.time - before.time);
+      return before.speed + t * (after.speed - before.speed);
+    }
+  }
+  return last.speed;
+}
+
 export type OneEuroSettings = {
   /** Cutoff when still (Hz). Lower = steadier. */
   minCutoff: number;
   /** How fast the cutoff rises with rotation speed (Hz per degree/second). Higher = less lag. */
   beta: number;
-  /** Cutoff used to smooth the speed estimate (Hz). */
+  /** Cutoff used to smooth the speed (Hz). */
   derivativeCutoff: number;
+  /** Gyroscope speeds up to this (degrees/second) are sensor noise, not movement. */
+  speedNoiseFloor: number;
   /** After a gap longer than this, restart from the input instead of easing toward it. */
   resetAfterMs: number;
 };
@@ -82,6 +107,8 @@ export type OneEuroState = {
   /** The previous input, to measure how fast the phone itself is turning. */
   input: Quaternion;
   velocity: AngularVelocity;
+  /** Smoothed rotation speed in degrees per second. */
+  speed: number;
   time: number;
 };
 
@@ -112,35 +139,47 @@ function rotationVector(from: Quaternion, to: Quaternion): AngularVelocity {
 
 /**
  * One Euro filter on orientations (Casiez et al., 2012): heavy smoothing when still,
- * light smoothing when moving fast. A first-order filter, so it never overshoots.
- * Speed is measured from how much the input itself changes between frames (not from its
- * distance to the smoothed output), and smoothed as a vector, so slow sensor drift and
- * random wobble don't look like movement.
+ * light smoothing when moving. A first-order filter, so it never overshoots.
+ *
+ * Speed comes from the gyroscope when available (`measuredSpeed`): it measures real rotation,
+ * so the slow drift from compass and gravity corrections can't pass for movement, and a phone
+ * on a mount is told apart from one held by hand. Without a gyroscope, speed is estimated from
+ * how much the input changes between frames, smoothed as a vector so wobble averages out.
  */
 export function oneEuroStep(
   state: OneEuroState | null,
   input: Quaternion,
   time: number,
   settings: OneEuroSettings,
+  measuredSpeed: number | null = null,
 ): OneEuroState {
   "worklet";
   if (state === null || time - state.time > settings.resetAfterMs) {
-    return { orientation: input, input, velocity: { x: 0, y: 0, z: 0 }, time };
+    return { orientation: input, input, velocity: { x: 0, y: 0, z: 0 }, speed: measuredSpeed ?? 0, time };
   }
   const dt = (time - state.time) / 1000;
   if (dt <= 0) return state;
-  const change = rotationVector(state.input, input);
   const a = smoothingFactor(dt, settings.derivativeCutoff);
-  const velocity = {
-    x: state.velocity.x + a * (change.x / dt - state.velocity.x),
-    y: state.velocity.y + a * (change.y / dt - state.velocity.y),
-    z: state.velocity.z + a * (change.z / dt - state.velocity.z),
-  };
-  const cutoff = settings.minCutoff + settings.beta * Math.hypot(velocity.x, velocity.y, velocity.z);
+  let velocity = state.velocity;
+  let speed: number;
+  if (measuredSpeed !== null) {
+    speed = state.speed + a * (measuredSpeed - state.speed);
+  } else {
+    const change = rotationVector(state.input, input);
+    velocity = {
+      x: state.velocity.x + a * (change.x / dt - state.velocity.x),
+      y: state.velocity.y + a * (change.y / dt - state.velocity.y),
+      z: state.velocity.z + a * (change.z / dt - state.velocity.z),
+    };
+    speed = Math.hypot(velocity.x, velocity.y, velocity.z);
+  }
+  const moving = Math.max(0, speed - settings.speedNoiseFloor);
+  const cutoff = settings.minCutoff + settings.beta * moving;
   return {
     orientation: slerp(state.orientation, input, smoothingFactor(dt, cutoff)),
     input,
     velocity,
+    speed,
     time,
   };
 }

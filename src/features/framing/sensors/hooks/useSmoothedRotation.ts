@@ -16,6 +16,7 @@ import {
   oneEuroStep,
   type PoseSample,
   poseAt,
+  speedAt,
   syncClock,
 } from "../math/smoothing";
 import { type PipelineSample, usePointingOutput } from "./usePointingPipeline";
@@ -58,7 +59,7 @@ export function useSmoothedRotation({ fieldOfView, fusion, enabled = true }: Opt
       }
       samples.current = addSample(
         samples.current,
-        { time, orientation: quaternionFromAxes(sample.rotation) },
+        { time, orientation: quaternionFromAxes(sample.rotation), speed: sample.rotationSpeed },
         config.historyLength,
       );
       history.set(samples.current);
@@ -78,14 +79,23 @@ export function useSmoothedRotation({ fieldOfView, fusion, enabled = true }: Opt
       "worklet";
       const synced = syncClock(frameClock.get(), frame.timestamp, performance.now(), config.clockCreepMs);
       frameClock.set(synced.sync);
-      const pose = poseAt(history.get(), synced.localTime - config.interpolationDelayMs, config.maxGapMs);
+      const samples = history.get();
+      const renderTime = synced.localTime - config.interpolationDelayMs;
+      const pose = poseAt(samples, renderTime, config.maxGapMs);
       if (pose === null) return;
-      const next = oneEuroStep(filter.get(), pose, synced.localTime, {
-        minCutoff: minCutoffForFieldOfView(view.get(), config.cutoffPerDegree, config.maxStillCutoff),
-        beta: config.beta,
-        derivativeCutoff: config.derivativeCutoff,
-        resetAfterMs: config.maxGapMs,
-      });
+      const next = oneEuroStep(
+        filter.get(),
+        pose,
+        synced.localTime,
+        {
+          minCutoff: minCutoffForFieldOfView(view.get(), config.cutoffPerDegree, config.maxStillCutoff),
+          beta: config.beta,
+          derivativeCutoff: config.derivativeCutoff,
+          speedNoiseFloor: config.speedNoiseFloor,
+          resetAfterMs: config.maxGapMs,
+        },
+        speedAt(samples, renderTime),
+      );
       filter.set(next);
       camera.set(axesFromQuaternion(next.orientation));
     },

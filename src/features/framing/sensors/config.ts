@@ -48,15 +48,20 @@ export const SENSOR_CONFIG = {
     /** Longer gaps (e.g. app paused) jump instead of sweeping slowly. */
     maxGapMs: 200,
     historyLength: 8,
-    /** How fast the sensor-to-local clock offset may grow (ms per sample), to follow drift. */
-    clockCreepMs: 0.01,
+    /**
+     * How fast the sensor-to-local clock offset may grow (ms per sample), to follow clock drift.
+     * 0.001 ms per sample follows up to ~60 ppm; more would add timing jitter to every sample.
+     */
+    clockCreepMs: 0.001,
     /** Still cutoff per degree of field of view (Hz/°): zoomed in = steadier. */
-    cutoffPerDegree: 0.04,
+    cutoffPerDegree: 0.02,
     maxStillCutoff: 5,
     /** Cutoff rise per °/s of rotation: less lag when moving. */
-    beta: 0.3,
-    /** Cutoff for the angular velocity estimate (Hz). */
-    derivativeCutoff: 0.5,
+    beta: 6,
+    /** Cutoff for smoothing the rotation speed (Hz). */
+    derivativeCutoff: 1,
+    /** Gyroscope speed of a phone lying still (99th percentile measured on a Pixel 7a, °/s). */
+    speedNoiseFloor: 0.2,
   },
   /** If no valid sensor data arrives within this time, status becomes "no-data". */
   noDataTimeoutMs: 3000,
