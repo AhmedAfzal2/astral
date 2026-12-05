@@ -20,7 +20,12 @@ from weather_dataset.archive import (
     month_chunks,
 )
 from weather_dataset.cli import main
-from weather_dataset.dataset import BuildConfig, build_dataset
+from weather_dataset.dataset import (
+    BuildConfig,
+    add_model_aggregates,
+    build_dataset,
+    build_features,
+)
 from weather_dataset.logs import normalize_logs
 from weather_dataset.sun import solar_altitude_deg
 
@@ -154,3 +159,31 @@ def test_normalize_logs_reads_logger_output(tmp_path, seven_timer_payload, open_
     assert set(frames) == {"seven_timer_astro", "open_meteo_forecast"}
     assert set(frames["seven_timer_astro"]["site_id"]) == {"islamabad"}  # failed one skipped
     assert len(frames["open_meteo_forecast"]) == 5  # 3 ecmwf + 2 non-empty gfs rows
+
+
+def _forecast_rows() -> pd.DataFrame:
+    t = pd.Timestamp("2024-03-01T20:00", tz="UTC")
+    rows = [
+        {"site_id": "islamabad", "time": t, "provider": "p", "model": m, "cloud_cover": v,
+         "elevation_m": 540.0}
+        for m, v in (("ecmwf_ifs025", 10.0), ("gfs_seamless", 30.0), ("icon_seamless", 50.0))
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_build_features_has_aggregates_and_site_time_columns():
+    feats = build_features(_forecast_rows(), [ISLAMABAD])
+    row = feats.iloc[0]
+    assert (row["cloud_cover__mean"], row["cloud_cover__min"], row["cloud_cover__max"]) == (
+        30.0, 10.0, 50.0)
+    assert row["cloud_cover__spread"] == pytest.approx(20.0)
+    assert row["elevation_m"] == 540.0
+    assert {"solar_hour", "doy_sin", "doy_cos", "sun_alt_deg", "region"} <= set(feats.columns)
+
+
+def test_aggregates_can_exclude_a_model():
+    feats = build_features(_forecast_rows(), [ISLAMABAD])
+    without = add_model_aggregates(feats, models=["gfs_seamless", "icon_seamless"])
+    assert without.iloc[0]["cloud_cover__mean"] == 40.0
+    assert without.iloc[0]["cloud_cover__min"] == 30.0
+    assert "cloud_cover__ecmwf_ifs025" in without  # raw column untouched; caller drops it
