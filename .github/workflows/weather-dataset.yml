@@ -7,7 +7,7 @@ on:
       - "services/weather-logger/**" # the dataset package depends on the logger
       - ".github/workflows/weather-dataset.yml"
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "services/weather-dataset/**"
       - "services/weather-logger/**"
