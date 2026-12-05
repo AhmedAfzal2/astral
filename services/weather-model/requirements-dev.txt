@@ -1,0 +1,5 @@
+# Run from services/weather-model:  pip install -r requirements-dev.txt
+# Installs the sibling packages from the local folders (not PyPI), then this package.
+-e ../weather-logger
+-e ../weather-dataset
+-e .[dev]

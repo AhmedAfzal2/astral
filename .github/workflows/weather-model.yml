@@ -1,0 +1,41 @@
+name: weather-model
+
+on:
+  pull_request:
+    paths:
+      - "services/weather-model/**"
+      - "services/weather-dataset/**" # the model package depends on the dataset...
+      - "services/weather-logger/**" # ...which depends on the logger
+      - ".github/workflows/weather-model.yml"
+  push:
+    branches: [master]
+    paths:
+      - "services/weather-model/**"
+      - "services/weather-dataset/**"
+      - "services/weather-logger/**"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: services/weather-model
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            services/weather-model/pyproject.toml
+            services/weather-dataset/pyproject.toml
+            services/weather-logger/pyproject.toml
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
