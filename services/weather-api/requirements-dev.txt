@@ -1,0 +1,6 @@
+# Run from services/weather-api, in this order (each line needs the ones above it):
+#   pip install -r requirements-dev.txt
+-e ../weather-logger
+-e ../weather-dataset
+-e ../weather-model
+-e .[dev]
