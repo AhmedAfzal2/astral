@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "../backend/supabase";
 import { fetchProfile } from "./profileApi";
+import { readRecoveringUserId, saveRecoveringUserId } from "./recoveryFlag";
 import type { AuthState, Profile, ProfileState } from "./types";
 
 type AuthContextValue = {
@@ -21,19 +22,42 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   // undefined = the saved session has not been read yet.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [recovering, setRecovering] = useState(false);
+  // undefined = the saved flag has not been read yet.
+  const [recoveringUserId, setRecoveringUserId] = useState<string | null | undefined>(undefined);
   // Stored with the user it belongs to, so switching accounts never shows the old profile.
   const [profileEntry, setProfileEntry] = useState<{ userId: string; state: ProfileState } | null>(null);
   const userId = session?.user.id ?? null;
+  const recovering = userId !== null && recoveringUserId === userId;
 
   useEffect(() => {
-    // Fires once with the saved session (INITIAL_SESSION), then on every change.
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
-      if (event === "PASSWORD_RECOVERY") setRecovering(true);
-      else if (event === "USER_UPDATED" || event === "SIGNED_OUT") setRecovering(false);
-      setSession(next);
+    let unsubscribe: (() => void) | null = null;
+    let cancelled = false;
+
+    // The saved flag is read first so the restored session can be checked against it.
+    readRecoveringUserId().then((savedFlag) => {
+      if (cancelled) return;
+      // Fires once with the saved session (INITIAL_SESSION), then on every change.
+      const { data } = supabase.auth.onAuthStateChange((event, next) => {
+        if (event === "INITIAL_SESSION") {
+          const stillRecovering = savedFlag !== null && savedFlag === next?.user.id;
+          setRecoveringUserId(stillRecovering ? savedFlag : null);
+          if (savedFlag !== null && !stillRecovering) saveRecoveringUserId(null);
+        } else if (event === "PASSWORD_RECOVERY" && next) {
+          setRecoveringUserId(next.user.id);
+          saveRecoveringUserId(next.user.id);
+        } else if (event === "USER_UPDATED" || event === "SIGNED_OUT") {
+          setRecoveringUserId(null);
+          saveRecoveringUserId(null);
+        }
+        setSession(next);
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
     });
-    return () => data.subscription.unsubscribe();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   const loadProfile = useCallback(async (id: string) => {
@@ -70,13 +94,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const state = useMemo<AuthState>(() => {
-    if (session === undefined) return { status: "loading" };
+    if (session === undefined || recoveringUserId === undefined) return { status: "loading" };
     if (session === null) return { status: "signedOut" };
     if (recovering) return { status: "recovering", session };
     const profile: ProfileState =
       profileEntry && profileEntry.userId === session.user.id ? profileEntry.state : { status: "loading" };
     return { status: "signedIn", session, profile };
-  }, [profileEntry, recovering, session]);
+  }, [profileEntry, recovering, recoveringUserId, session]);
 
   const value = useMemo(() => ({ state, refreshProfile, setProfile }), [refreshProfile, setProfile, state]);
 

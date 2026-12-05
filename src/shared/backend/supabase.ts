@@ -1,7 +1,7 @@
 import "react-native-url-polyfill/auto";
-import "expo-sqlite/localStorage/install";
 import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
+import { encryptedStorage } from "./encryptedStorage";
 
 /**
  * The one Supabase client for the whole app (database, sign-in, storage).
@@ -21,7 +21,7 @@ if (!url || !publishableKey) {
 
 export const supabase = createClient(url, publishableKey, {
   auth: {
-    storage: localStorage,
+    storage: encryptedStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
