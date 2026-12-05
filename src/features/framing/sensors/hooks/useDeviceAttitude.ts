@@ -1,8 +1,10 @@
 import { DeviceMotion, Gyroscope, Magnetometer } from "expo-sensors";
 import { useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { SENSOR_CONFIG } from "../config";
 import { type FusionState, fuseStep, initFusion, isStill } from "../math/fusion";
 import { attitudeFromGravityAndField, type DeviceAttitude } from "../math/orientation";
+import { RAD } from "../math/angles";
 import { lowPass, normalize, scale, sub, vec3 } from "../math/vector";
 import {
   INITIAL_MAGNETIC_STATE,
@@ -29,6 +31,17 @@ export type AttitudeSample = {
   still: boolean | null;
   /** Unix time in ms. */
   timestamp: number;
+  /**
+   * When the sensor measured this sample, in ms on the sensor's own clock (not Unix time).
+   * More precise than `timestamp`, which includes the varying delivery delay. null if unknown.
+   */
+  sensorTime: number | null;
+  /**
+   * How the phone is really turning: the gyroscope's reading with its learned bias removed, in
+   * degrees per second around the device axes. Unlike changes in `attitude`, it ignores compass
+   * and gravity corrections. null without gyroscope fusion.
+   */
+  rotationVelocity: Vec3 | null;
 };
 
 type Options = {
@@ -64,7 +77,7 @@ async function isAvailable(sensor: { isAvailableAsync(): Promise<boolean> }) {
  */
 export function useDeviceAttitude({
   onSample,
-  sampleIntervalMs = SENSOR_CONFIG.sampleIntervalMs,
+  sampleIntervalMs = Platform.select(SENSOR_CONFIG.sampleIntervalMs),
   fusion = SENSOR_CONFIG.fusion.enabled,
   enabled = true,
 }: Options = {}) {
@@ -98,7 +111,13 @@ export function useDeviceAttitude({
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     const subscriptions: { remove: () => void }[] = [];
 
-    const emit = (attitude: DeviceAttitude, fused: boolean, still: boolean | null = null) => {
+    const emit = (
+      attitude: DeviceAttitude,
+      fused: boolean,
+      still: boolean | null = null,
+      sensorTime: number | null = null,
+      rotationVelocity: Vec3 | null = null,
+    ) => {
       if (!smoothGravity || !smoothField) return;
       const sample: AttitudeSample = {
         attitude,
@@ -110,6 +129,8 @@ export function useDeviceAttitude({
         magneticDip: magnetic.smoothedDip,
         still,
         timestamp: Date.now(),
+        sensorTime,
+        rotationVelocity,
       };
       latest.current = sample;
       if (!receivedData) {
@@ -184,7 +205,7 @@ export function useDeviceAttitude({
             if (!measured) return;
             if (!fusionState) {
               fusionState = initFusion(measured);
-              emit(fusionState.attitude, true, false);
+              emit(fusionState.attitude, true, false, timestamp * 1000, scale(vec3(x, y, z), RAD));
               return;
             }
 
@@ -209,7 +230,13 @@ export function useDeviceAttitude({
               },
               SENSOR_CONFIG.fusion,
             );
-            emit(fusionState.attitude, true, isStill(fusionState, SENSOR_CONFIG.fusion));
+            emit(
+              fusionState.attitude,
+              true,
+              isStill(fusionState, SENSOR_CONFIG.fusion),
+              timestamp * 1000,
+              scale(sub(vec3(x, y, z), fusionState.gyroBias), RAD),
+            );
           }),
         );
       }

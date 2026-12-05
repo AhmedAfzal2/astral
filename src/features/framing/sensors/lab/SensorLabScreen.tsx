@@ -1,16 +1,21 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SENSOR_CONFIG } from "../config";
 import { useRefSnapshot } from "../hooks/useRefSnapshot";
 import { useRotationMatrix } from "../hooks/useRotationMatrix";
 import { useSkyPointing } from "../hooks/useSkyPointing";
+import { useSmoothedRotation } from "../hooks/useSmoothedRotation";
 import { localSiderealTime } from "../math/equatorial";
 import { length } from "../math/vector";
 import { Row, Section, VectorRows } from "./components";
 import { formatDec, formatRA } from "../format";
 import { EMPTY_RAW_SNAPSHOT, useRawSensors } from "./useRawSensors";
+import { useLearnedValues } from "./useLearnedValues";
+import { useShakeStats } from "./useShakeStats";
 import { useStability } from "./useStability";
+
+const SHAKE_ZOOMS = [1, 5, 40] as const;
 
 /**
  * Developer screen for testing the sensors module on a real phone.
@@ -27,6 +32,12 @@ export function SensorLabScreen() {
     publishIntervalMs: SENSOR_CONFIG.publishIntervalMs,
   });
   const m = rotation.snapshot;
+  const [shakeZoom, setShakeZoom] = useState<number>(SHAKE_ZOOMS[1]);
+  const smoothed = useSmoothedRotation({ fieldOfView: shakeZoom, fusion, enabled: isFocused });
+  const shake = useShakeStats(rotation.matrix, smoothed.camera, isFocused);
+  const learned = useLearnedValues(smoothed.learned, isFocused);
+  const screenWidth = useWindowDimensions().width;
+  const toDp = (degrees: number) => `${((degrees * screenWidth) / shakeZoom).toFixed(2)} dp`;
   const raw = useRawSensors(isFocused);
   const rawSnapshot = useRefSnapshot(raw.snapshot, EMPTY_RAW_SNAPSHOT, SENSOR_CONFIG.publishIntervalMs);
   const attitude = useRefSnapshot(sky.attitude, null, SENSOR_CONFIG.publishIntervalMs);
@@ -109,6 +120,33 @@ export function SensorLabScreen() {
               ? `${rotation.observer.latitude.toFixed(4)}, ${rotation.observer.longitude.toFixed(4)}`
               : "-"
           }
+        />
+      </Section>
+
+      <Section
+        title="Smoothing"
+        hint="Leave the phone still. Shake = how much the view would wobble at this zoom. Target ≤ 1 dp (≤ 2 dp at 1°)."
+      >
+        <View className="flex-row gap-2 mb-2">
+          {SHAKE_ZOOMS.map((zoom) => (
+            <Pressable
+              key={zoom}
+              onPress={() => setShakeZoom(zoom)}
+              className={`flex-1 rounded-xl py-2 items-center ${zoom === shakeZoom ? "bg-red-900" : "bg-red-950"}`}
+            >
+              <Text className="text-red-400 font-bold">{zoom}° zoom</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Row label="raw shake" value={shake ? toDp(shake.raw) : "-"} />
+        <Row label="smoothed shake" value={shake ? toDp(shake.smoothed) : "-"} />
+        <Row
+          label="learned noise floor"
+          value={learned ? `${learned.noiseFloor.toFixed(3)} °/s` : "-"}
+        />
+        <Row
+          label="learned drawing delay"
+          value={learned ? `${learned.renderDelay.toFixed(1)} ms` : "-"}
         />
       </Section>
 

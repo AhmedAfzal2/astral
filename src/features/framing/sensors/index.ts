@@ -12,6 +12,8 @@ export { useEquatorialPointing } from "./hooks/useEquatorialPointing";
 export { useHorizontalPointing } from "./hooks/useHorizontalPointing";
 export { useRotationMatrix } from "./hooks/useRotationMatrix";
 export { useSkyPointing } from "./hooks/useSkyPointing";
+export { useSmoothedRotation } from "./hooks/useSmoothedRotation";
+export type { CameraAxes } from "./math/quaternion";
 export {
   computeEquatorialPointing,
   computeHorizontalPointing,

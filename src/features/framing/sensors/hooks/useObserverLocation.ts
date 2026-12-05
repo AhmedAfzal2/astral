@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
-import { wrap180 } from "../math/angles";
+import { magneticDeclination } from "../math/geomagnetic";
 import type { ObserverLocation, SensorStatus } from "../types";
 import { useAppActive } from "./useAppActive";
 
@@ -8,8 +8,8 @@ export type ObserverState = {
   status: SensorStatus;
   observer: ObserverLocation | null;
   /**
-   * Magnetic declination in degrees (east positive), or null until known.
-   * Taken from the OS (true heading − magnetic heading), which uses a geomagnetic model.
+   * Magnetic declination in degrees (east positive), from the World Magnetic Model at the
+   * observer's location. null until the location is known (or outside the model's years).
    */
   declination: number | null;
 };
@@ -34,9 +34,10 @@ function toObserver({ coords }: Location.LocationObject): ObserverLocation {
  *    location (1 km error ≈ 0.01° in RA/Dec), so even an old fix is good enough.
  * 2. A fresh fix is requested in the background and replaces it when it arrives
  *    (indoors this can take long or never happen).
- * 3. Declination comes from the compass heading stream, independent of both.
+ * 3. Declination is calculated from the location with the World Magnetic Model, so it is
+ *    known as soon as the location is, without waiting for the OS compass heading.
  *
- * @param enabled Set false to pause GPS/heading (e.g. screen not focused). Also pauses
+ * @param enabled Set false to pause GPS (e.g. screen not focused). Also pauses
  *   automatically in the background. The last known values are kept while paused.
  */
 export function useObserverLocation(enabled = true): ObserverState {
@@ -52,7 +53,6 @@ export function useObserverLocation(enabled = true): ObserverState {
     if (!active) return;
 
     let cancelled = false;
-    let headingSub: Location.LocationSubscription | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     let hasFreshFix = false;
@@ -61,7 +61,14 @@ export function useObserverLocation(enabled = true): ObserverState {
       if (cancelled || !location) return;
       if (!fresh && hasFreshFix) return; // never replace a fresh fix with an older one
       if (fresh) hasFreshFix = true;
-      setState((s) => ({ ...s, status: "ready", observer: toObserver(location) }));
+      const observer = toObserver(location);
+      const declination = magneticDeclination(
+        observer.latitude,
+        observer.longitude,
+        observer.height,
+        new Date(),
+      );
+      setState((s) => ({ ...s, status: "ready", observer, declination }));
     };
 
     (async () => {
@@ -71,24 +78,6 @@ export function useObserverLocation(enabled = true): ObserverState {
         setState((s) => ({ ...s, status: "permission-denied" }));
         return;
       }
-
-      Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
-        // trueHeading is -1 until the OS knows the location.
-        if (trueHeading < 0 || magHeading < 0) return;
-        const declination = wrap180(trueHeading - magHeading);
-        setState((s) =>
-          s.declination !== null && Math.abs(s.declination - declination) < 0.1
-            ? s
-            : { ...s, declination },
-        );
-      })
-        .then((sub) => {
-          if (cancelled) sub.remove();
-          else headingSub = sub;
-        })
-        .catch(() => {
-          // No compass heading available: declination stays null (0° is used meanwhile).
-        });
 
       Location.getLastKnownPositionAsync()
         .then((location) => applyFix(location, false))
@@ -107,7 +96,6 @@ export function useObserverLocation(enabled = true): ObserverState {
     return () => {
       cancelled = true;
       clearTimeout(timeout);
-      headingSub?.remove();
     };
   }, [active]);
 
