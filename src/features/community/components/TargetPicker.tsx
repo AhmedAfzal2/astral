@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { TextField } from "@/features/auth/components";
@@ -25,7 +25,9 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
     },
     enabled: value === null && search !== "",
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
   });
+  const settled = search === query.trim() && !results.isFetching && !results.isPlaceholderData;
 
   if (value) {
     return (
@@ -66,10 +68,10 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
         error={results.isError ? results.error.message : null}
       />
       {results.isFetching ? <ActivityIndicator /> : null}
-      {search !== "" && results.data?.length === 0 ? (
+      {search !== "" && settled && results.data?.length === 0 ? (
         <Text className="text-sm text-zinc-500">No match. Check the spelling, or leave this empty.</Text>
       ) : null}
-      {results.data?.map((target) => (
+      {search !== "" && query.trim() !== "" ? results.data?.map((target) => (
         <Pressable
           key={target.id}
           onPress={() => onChange(target)}
@@ -82,7 +84,7 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
             {target.constellation ? ` · ${constellationName(target.constellation)}` : ""}
           </Text>
         </Pressable>
-      ))}
+      )) : null}
     </View>
   );
 }

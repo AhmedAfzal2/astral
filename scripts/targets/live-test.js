@@ -98,6 +98,26 @@ async function main() {
   await expectFirst("orion", "NGC1976");
   await expectFirst("whirlpol", "NGC5194");
 
+  const ids = async (query, maxResults = 8) => {
+    const { body } = await rpc("search_targets", { query, max_results: maxResults });
+    return Array.isArray(body) ? body.map((t) => t.id) : [];
+  };
+  const messier = await rpc("search_targets", { query: "m", max_results: 8 });
+  check(
+    'typing "m" lists M1 to M9 first',
+    Array.isArray(messier.body) && messier.body.length === 8 && messier.body.every((t) => t.messier !== null && t.messier <= 9),
+    JSON.stringify(Array.isArray(messier.body) ? messier.body.map((t) => t.messier) : messier.body),
+  );
+  await expectFirst("m2", "NGC7089");
+  const m2 = await ids("m2", 50);
+  check('"m2" also lists M20 to M29', ["NGC6514", "NGC6531", "NGC6656", "IC4715"].every((id) => m2.includes(id)), m2.join(", "));
+  await expectFirst("ngc70", "NGC0070");
+  check('"ngc70" also lists NGC 7000', (await ids("ngc70", 50)).includes("NGC7000"));
+  check('"ngc0" finds NGC objects', (await ids("ngc0")).length > 0);
+  const horse = await ids("horse");
+  check('"horse" lists the Horsehead and Horseshoe nebulae', horse.includes("B033") && horse.includes("NGC6618"), horse.join(", "));
+  await expectFirst("orio", "NGC1976");
+
   const flame = await rpc("search_targets", { query: "flame nebula" });
   check("IC 434 is no longer called the Flame Nebula", !flame.body.some((t) => t.id === "IC0434" && t.common_names.includes("Flame Nebula")));
   const nothing = await rpc("search_targets", { query: "   " });
