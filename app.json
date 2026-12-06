@@ -38,7 +38,14 @@
       ],
       "expo-image",
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Astral needs your photos so you can share your astrophotos with the community.",
+          "cameraPermission": "Astral needs the camera so you can take a photo to share with the community."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

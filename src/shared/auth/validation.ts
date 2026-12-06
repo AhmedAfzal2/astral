@@ -50,6 +50,18 @@ export function validateUsername(username: string): string | null {
   return null;
 }
 
+/** Same limit as the check constraint on profiles.bio. */
+export const MAX_BIO_LENGTH = 300;
+
+export function normalizeBio(bio: string): string | null {
+  const value = bio.trim();
+  return value === "" ? null : value;
+}
+
+export function validateBio(bio: string): string | null {
+  return [...bio.trim()].length > MAX_BIO_LENGTH ? `Use at most ${MAX_BIO_LENGTH} characters.` : null;
+}
+
 export function normalizeCode(code: string): string {
   return code.replace(/\s/g, "");
 }

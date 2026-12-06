@@ -2,7 +2,7 @@
  * Auth: public API. Other modules import only from here.
  * - AuthProvider / useAuth: who is signed in, their profile, and the auth status.
  * - authApi: sign up, confirm email, sign in, sign out, reset password.
- * - profileApi: load the profile, choose a username.
+ * - profileApi: load the profile, choose a username, edit the profile.
  */
 export { AuthProvider, useAuth } from "./AuthProvider";
 export {
@@ -16,14 +16,17 @@ export {
   verifySignUpCode,
 } from "./authApi";
 export { authErrorMessage } from "./errors";
-export { fetchProfile, isUsernameAvailable, setUsername } from "./profileApi";
+export { fetchProfile, isUsernameAvailable, setUsername, updateProfile } from "./profileApi";
 export type { AuthState, Profile, ProfileState, Result } from "./types";
 export {
+  MAX_BIO_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  normalizeBio,
   normalizeCode,
   normalizeEmail,
   normalizeUsername,
+  validateBio,
   validateCode,
   validateEmail,
   validatePassword,

@@ -1,7 +1,7 @@
 import { supabase } from "../backend/supabase";
 import { authErrorMessage } from "./errors";
 import type { Profile, Result } from "./types";
-import { normalizeUsername } from "./validation";
+import { normalizeBio, normalizeUsername } from "./validation";
 
 const PROFILE_COLUMNS = "id, username, display_name, bio, avatar_url";
 
@@ -26,6 +26,17 @@ export async function isUsernameAvailable(username: string, currentUserId: strin
     .limit(1);
   if (error) return { ok: false, message: authErrorMessage(error), code: error.code };
   return { ok: true, value: data.length === 0 || data[0].id === currentUserId };
+}
+
+/** Changes the username and bio. An empty bio is saved as no bio. */
+export async function updateProfile(userId: string, changes: { username: string; bio: string }): Promise<Result<Profile>> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ username: normalizeUsername(changes.username), bio: normalizeBio(changes.bio) })
+    .eq("id", userId)
+    .select(PROFILE_COLUMNS)
+    .single<Profile>();
+  return error ? { ok: false, message: authErrorMessage(error), code: error.code } : { ok: true, value: data };
 }
 
 export async function setUsername(userId: string, username: string): Promise<Result<Profile>> {

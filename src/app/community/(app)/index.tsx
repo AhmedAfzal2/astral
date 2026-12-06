@@ -1,3 +1,3 @@
-import { CommunityHomeScreen } from "@/features/community/screens";
+import { FeedScreen } from "@/features/community/screens";
 
-export default CommunityHomeScreen;
+export default FeedScreen;

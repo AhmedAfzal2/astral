@@ -1,0 +1,88 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { TextField } from "@/features/auth/components";
+import { constellationName, searchTargets, type Target, targetCatalogueLabel, targetName } from "@/shared/targets";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
+
+type Props = {
+  label: string;
+  value: Target | null;
+  onChange: (target: Target | null) => void;
+  placeholder?: string;
+};
+
+/** Pick a target by typing a catalogue number or name ("m42", "orion"). */
+export function TargetPicker({ label, value, onChange, placeholder = "Search, e.g. M42 or Orion Nebula" }: Props) {
+  const [query, setQuery] = useState("");
+  const search = useDebouncedValue(query.trim());
+  const results = useQuery({
+    queryKey: ["targets", "search", search],
+    queryFn: async () => {
+      const result = await searchTargets(search, 8);
+      if (!result.ok) throw new Error(result.message);
+      return result.value;
+    },
+    enabled: value === null && search !== "",
+    staleTime: Infinity,
+  });
+
+  if (value) {
+    return (
+      <View className="gap-1">
+        <Text className="text-sm font-medium text-zinc-700">{label}</Text>
+        <View className="flex-row items-center justify-between rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3">
+          <View className="flex-1">
+            <Text className="text-base font-semibold text-zinc-900">{targetName(value)}</Text>
+            <Text className="text-sm text-zinc-600">
+              {targetCatalogueLabel(value)} · {value.type_label}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              onChange(null);
+              setQuery("");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${targetName(value)}`}
+            className="py-2 pl-4"
+          >
+            <Text className="text-base font-medium text-indigo-600">Change</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View className="gap-2">
+      <TextField
+        label={label}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        error={results.isError ? results.error.message : null}
+      />
+      {results.isFetching ? <ActivityIndicator /> : null}
+      {search !== "" && results.data?.length === 0 ? (
+        <Text className="text-sm text-zinc-500">No match. Check the spelling, or leave this empty.</Text>
+      ) : null}
+      {results.data?.map((target) => (
+        <Pressable
+          key={target.id}
+          onPress={() => onChange(target)}
+          accessibilityRole="button"
+          className="rounded-xl border border-zinc-200 px-4 py-3 active:bg-zinc-100"
+        >
+          <Text className="text-base text-zinc-900">{targetName(target)}</Text>
+          <Text className="text-sm text-zinc-500">
+            {targetCatalogueLabel(target)} · {target.type_label}
+            {target.constellation ? ` · ${constellationName(target.constellation)}` : ""}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}

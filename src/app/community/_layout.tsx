@@ -1,5 +1,6 @@
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Stack, useNavigation } from "expo-router";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/shared/auth";
 
@@ -13,17 +14,26 @@ export default function CommunityLayout() {
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
   }, [navigation]);
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
 
   return (
-    <AuthProvider>
-      <CommunityNavigator />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <CommunityNavigator />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 
 /** When a guard turns false, the user is sent to the screen that fits their sign-in state. */
 function CommunityNavigator() {
   const { state } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = state.status === "signedIn" || state.status === "recovering" ? state.session.user.id : null;
+  // Nothing loaded for one account may be shown to the next one who signs in on this phone.
+  useEffect(() => {
+    queryClient.clear();
+  }, [queryClient, userId]);
 
   if (state.status === "loading") {
     return (
