@@ -121,7 +121,11 @@ check("right ascension rounding up to 24h wraps to 0h", tf.formatRa(359.99999), 
 check("southern declination", tf.formatDec(-5.3911), "−05° 23′ 28″");
 check("northern declination", tf.formatDec(41.269), "+41° 16′ 08″");
 check("a declination that rounds to zero has no minus sign", tf.formatDec(-0.00001), "+00° 00′ 00″");
-check("size in arcminutes", tf.formatSize(65, 60), "65′ × 60′");
+check("size in arcminutes", tf.formatSize(45, 30), "45′ × 30′");
+check("a degree or more in degrees", tf.formatSize(65, 60), "1.1° × 1°");
+check("wide photo field in degrees", tf.formatSize(34.4066 * 60, 28.8458 * 60), "34.4° × 28.8°");
+check("both axes use the larger one's unit", tf.formatSize(90, 20), "1.5° × 0.3°");
+check("arcminutes when the larger axis is", tf.formatSize(2, 0.5), "2′ × 0.5′");
 check("size with a decimal", tf.formatSize(8.5, 6.21), "8.5′ × 6.2′");
 check("round object", tf.formatSize(7, 7), "7′");
 check("small object in arcseconds", tf.formatSize(0.75, 0.5), "45″ × 30″");

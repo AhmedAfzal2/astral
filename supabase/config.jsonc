@@ -465,6 +465,14 @@
     // },
   },
 
+  // Per-function settings. plate-solve is called only by Supabase Cron with the secret key, which
+  // the function checks itself, so the platform's user-login check is off.
+  "functions": {
+    "plate-solve": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

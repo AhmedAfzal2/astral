@@ -30,7 +30,22 @@ export type Post = {
   star_count: number;
   /** Whether the signed-in user starred this post. */
   starred: boolean;
+  solve_status: SolveStatus;
+  /** Where the photo points (J2000) and how much sky it covers, once solved. */
+  sky_ra_deg: number | null;
+  sky_dec_deg: number | null;
+  field_width_deg: number | null;
+  field_height_deg: number | null;
+  pixel_scale_arcsec: number | null;
+  /** Catalogue objects inside the photo, most notable first. */
+  objects: { id: string; name: string }[];
 };
+
+/**
+ * Plate solving progress: waiting to be sent, being sent, sent to Astrometry.net, done, given
+ * up, or not asked for.
+ */
+export type SolveStatus = "pending" | "submitting" | "submitted" | "solved" | "failed" | "skipped";
 
 export type FeedFilters = {
   targetId?: string | null;

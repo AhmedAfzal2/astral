@@ -13,17 +13,30 @@ export function formatDec(decDeg: number): string {
   return `${sign}${pad(Math.floor(total / 3600))}° ${pad(Math.floor((total % 3600) / 60))}′ ${pad(total % 60)}″`;
 }
 
-function formatAngle(arcmin: number): string {
-  if (arcmin >= 1) return `${Number(arcmin.toFixed(1))}′`;
+type AngleUnit = "deg" | "arcmin" | "arcsec";
+
+function angleUnit(arcmin: number): AngleUnit {
+  if (arcmin >= 60) return "deg";
+  if (arcmin >= 1) return "arcmin";
+  return "arcsec";
+}
+
+function formatAngle(arcmin: number, unit: AngleUnit): string {
+  if (unit === "deg") return `${Number((arcmin / 60).toFixed(1))}°`;
+  if (unit === "arcmin") return `${Number(arcmin.toFixed(1))}′`;
   return `${Math.max(1, Math.round(arcmin * 60))}″`;
 }
 
-/** Apparent size, "65′ × 60′" or "45″" for a round or unmeasured minor axis. */
+/**
+ * Apparent size, "3.2° × 1°", "65′ × 60′" or "45″" for a round or unmeasured minor axis. Both
+ * axes use the unit that suits the larger one.
+ */
 export function formatSize(majorArcmin: number | null, minorArcmin: number | null): string | null {
   if (majorArcmin === null) return null;
-  const major = formatAngle(majorArcmin);
+  const unit = angleUnit(Math.max(majorArcmin, minorArcmin ?? 0));
+  const major = formatAngle(majorArcmin, unit);
   if (minorArcmin === null) return major;
-  const minor = formatAngle(minorArcmin);
+  const minor = formatAngle(minorArcmin, unit);
   return minor === major ? major : `${major} × ${minor}`;
 }
 

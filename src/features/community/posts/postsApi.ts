@@ -41,6 +41,8 @@ export async function fetchFeed(cursor: FeedCursor, filters: FeedFilters = {}): 
 
 export type NewPost = PostDetails & {
   target_id: string | null;
+  /** Send the photo to Astrometry.net to find where in the sky it is. */
+  solve_requested: boolean;
   /** Already rounded to one decimal place, or null to leave the location out. */
   latitude: number | null;
   longitude: number | null;
@@ -88,13 +90,15 @@ export async function createPost(
   return { ok: true, value: id };
 }
 
-/** How many posts match the filters (only the target and author filters are used). */
+/**
+ * How many posts show a target (tagged by the author or found in the photo) or are by a person.
+ */
 export async function countPosts(filters: Pick<FeedFilters, "targetId" | "authorId">): Promise<Result<number>> {
-  let query = supabase.from("posts").select("id", { count: "exact", head: true });
-  if (filters.targetId) query = query.eq("target_id", filters.targetId);
-  if (filters.authorId) query = query.eq("user_id", filters.authorId);
-  const { count, error } = await query;
-  return error ? failure(error) : { ok: true, value: count ?? 0 };
+  const { data, error } = await supabase.rpc("count_posts", {
+    target: filters.targetId ?? null,
+    author: filters.authorId ?? null,
+  });
+  return error ? failure(error) : { ok: true, value: data as number };
 }
 
 /** Stars a post, or takes the star back. Doing either twice has the same result as once. */

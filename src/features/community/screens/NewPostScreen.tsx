@@ -42,6 +42,7 @@ export function NewPostScreen() {
   const [form, setForm] = useState<PostForm>(EMPTY_POST_FORM);
   const [errors, setErrors] = useState<PostFormErrors>({});
   const [location, setLocation] = useState<SharedLocation>({ status: "off" });
+  const [solve, setSolve] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
 
@@ -123,6 +124,7 @@ export function NewPostScreen() {
         post: {
           ...details,
           target_id: target?.id ?? null,
+          solve_requested: solve,
           latitude: location.status === "on" ? location.latitude : null,
           longitude: location.status === "on" ? location.longitude : null,
         },
@@ -161,6 +163,15 @@ export function NewPostScreen() {
 
         <SectionTitle>What is it?</SectionTitle>
         <TargetPicker label="Target (optional)" value={target} onChange={setTarget} />
+        <View className="flex-row items-center justify-between gap-4">
+          <View className="flex-1">
+            <Text className="text-base text-zinc-700">Find what&apos;s in this photo</Text>
+            <Text className="text-sm text-zinc-500">
+              Sends your photo privately to Astrometry.net to work out where in the sky it is.
+            </Text>
+          </View>
+          <Switch value={solve} onValueChange={setSolve} disabled={busy} accessibilityLabel="Find what's in this photo" />
+        </View>
         <TextField label="Caption (optional)" {...field("caption")} multiline maxLength={MAX_CAPTION_LENGTH} />
 
         <SectionTitle>How was it taken?</SectionTitle>

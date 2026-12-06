@@ -81,6 +81,8 @@ export function PostList({ filters, header, emptyText, onRefresh }: Props) {
                 ? undefined
                 : (post: Post) => post.target_id && router.push({ pathname: "/community/target/[id]", params: { id: post.target_id } })
             }
+            currentTargetId={filters.targetId}
+            onOpenObject={(targetId) => router.push({ pathname: "/community/target/[id]", params: { id: targetId } })}
             onOpenAuthor={
               filters.authorId
                 ? undefined

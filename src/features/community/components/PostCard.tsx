@@ -1,6 +1,10 @@
 import { Image } from "expo-image";
 import { Alert, Pressable, Text, View } from "react-native";
+import { formatDec, formatRa, formatSize } from "@/shared/targets";
 import { formatDate, formatDuration, formatLocation, formatPostedAgo, type Post, postImageUrl } from "../posts";
+
+/** How many objects found in a photo are listed before "and N more". */
+const SHOWN_OBJECTS = 8;
 
 type Props = {
   post: Post;
@@ -9,6 +13,9 @@ type Props = {
   /** Left out where the target or author page is already open. */
   onOpenTarget?: (post: Post) => void;
   onOpenAuthor?: (post: Post) => void;
+  /** Opens an object found in the photo; the object whose page is open is not a link. */
+  onOpenObject: (targetId: string) => void;
+  currentTargetId?: string | null;
   onToggleStar: (post: Post) => void;
   onDelete: (post: Post) => void;
   deleting?: boolean;
@@ -29,7 +36,70 @@ function Detail({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-export function PostCard({ post, isOwn, onOpenImage, onOpenTarget, onOpenAuthor, onToggleStar, onDelete, deleting = false }: Props) {
+function SkySection({ post, onOpenObject, currentTargetId }: Pick<Props, "post" | "onOpenObject" | "currentTargetId">) {
+  if (post.solve_status === "skipped") return null;
+  if (post.solve_status === "failed") {
+    return <Text className="pt-2 text-sm text-zinc-500">Couldn&apos;t work out where this is in the sky.</Text>;
+  }
+  if (post.solve_status !== "solved") {
+    return <Text className="pt-2 text-sm text-zinc-500">Finding where this is in the sky…</Text>;
+  }
+  const extra = post.objects.length - SHOWN_OBJECTS;
+  return (
+    <View className="gap-1 pt-2">
+      {post.objects.length > 0 ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text className="text-sm text-zinc-500">In this photo:</Text>
+          {post.objects.slice(0, SHOWN_OBJECTS).map((object) =>
+            object.id === currentTargetId ? (
+              <Text key={object.id} className="rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-900">
+                {object.name}
+              </Text>
+            ) : (
+              <Pressable
+                key={object.id}
+                onPress={() => onOpenObject(object.id)}
+                accessibilityRole="link"
+                className="rounded-full bg-indigo-50 px-3 py-1"
+              >
+                <Text className="text-sm text-indigo-700">{object.name}</Text>
+              </Pressable>
+            ),
+          )}
+          {extra > 0 ? <Text className="text-sm text-zinc-500">and {extra} more</Text> : null}
+        </View>
+      ) : (
+        <Text className="text-sm text-zinc-500">No catalogue objects in this photo.</Text>
+      )}
+      <Detail
+        label="Centre"
+        value={post.sky_ra_deg !== null && post.sky_dec_deg !== null ? `${formatRa(post.sky_ra_deg)}, ${formatDec(post.sky_dec_deg)}` : null}
+      />
+      <Detail
+        label="Field"
+        value={
+          post.field_width_deg !== null && post.field_height_deg !== null
+            ? formatSize(post.field_width_deg * 60, post.field_height_deg * 60)
+            : null
+        }
+      />
+      <Detail label="Scale" value={post.pixel_scale_arcsec !== null ? `${post.pixel_scale_arcsec.toFixed(2)}″ per pixel` : null} />
+    </View>
+  );
+}
+
+export function PostCard({
+  post,
+  isOwn,
+  onOpenImage,
+  onOpenTarget,
+  onOpenAuthor,
+  onOpenObject,
+  currentTargetId,
+  onToggleStar,
+  onDelete,
+  deleting = false,
+}: Props) {
   const confirmDelete = () =>
     Alert.alert("Delete this post?", "The photo and its details will be removed for everyone.", [
       { text: "Cancel", style: "cancel" },
@@ -114,6 +184,7 @@ export function PostCard({ post, isOwn, onOpenImage, onOpenTarget, onOpenAuthor,
             value={post.latitude !== null && post.longitude !== null ? formatLocation(post.latitude, post.longitude) : null}
           />
         </View>
+        <SkySection post={post} onOpenObject={onOpenObject} currentTargetId={currentTargetId} />
       </View>
     </View>
   );

@@ -1,13 +1,16 @@
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { countPosts, createPost, deletePost, FEED_PAGE_SIZE, fetchFeed, type NewPost, setStar } from "./postsApi";
 import type { PreparedImage } from "./prepareImage";
-import type { FeedCursor, FeedFilters, Post } from "./types";
+import type { FeedCursor, FeedFilters, Post, SolveStatus } from "./types";
 
 const FEED_KEY = "feed";
+const SOLVING: SolveStatus[] = ["pending", "submitting", "submitted"];
+/** How often a list showing a photo still being solved checks for the result. */
+const SOLVING_REFRESH_MS = 20_000;
 const POST_COUNT_KEY = "postCount";
 const STAR_KEY = "star";
 
-/** The feed for the given filters, a page at a time. */
+/** The feed for the given filters, a page at a time, refreshed while any shown photo is being solved. */
 export function useFeed(filters: FeedFilters) {
   const query = useInfiniteQuery({
     queryKey: [FEED_KEY, filters],
@@ -22,6 +25,10 @@ export function useFeed(filters: FeedFilters) {
       const last = lastPage[lastPage.length - 1];
       return { createdAt: last.created_at, id: last.id };
     },
+    refetchInterval: (current) =>
+      current.state.data?.pages.some((page) => page.some((post) => SOLVING.includes(post.solve_status)))
+        ? SOLVING_REFRESH_MS
+        : false,
   });
   return { ...query, posts: query.data?.pages.flat() ?? [] };
 }

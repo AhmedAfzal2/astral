@@ -1,8 +1,11 @@
 // Checks on the live Supabase project that posts, reactions and images are closed to anyone who is
-// not signed in, using the app's public key from .env.local. Signed-in behaviour (posting,
-// reading the feed, deleting only your own posts) is tested in the app.
-// Usage: node scripts/posts-tests/live-test.js
+// not signed in, using the app's public key from .env.local, and that signed-in users cannot set
+// or change plate solving results, read from the database's permissions through the linked
+// Supabase CLI. Signed-in behaviour (posting, reading the feed, deleting only your own posts) is
+// tested in the app.
+// Usage: node scripts/posts-tests/live-test.js (after `npx supabase login` and `npx supabase link`)
 
+const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -24,6 +27,54 @@ let failures = 0;
 function check(label, ok, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${!ok && detail ? `: ${detail}` : ""}`);
   if (!ok) failures += 1;
+}
+
+function readOnlyQuery(sql) {
+  const cli = require.resolve("supabase/dist/supabase.js", { paths: [root] });
+  const result = spawnSync(process.execPath, [cli, "db", "query", "--remote", "--read-only", sql], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) throw new Error(`Supabase CLI query failed: ${result.stderr || result.stdout}`);
+  return JSON.parse(result.stdout).rows;
+}
+
+const SOLVE_COLUMNS = [
+  "solve_status", "solve_attempts", "solve_error", "solve_claimed_at", "solve_submitted_at",
+  "astrometry_submission_id", "astrometry_job_id", "solved_at", "sky_ra_deg", "sky_dec_deg",
+  "sky_radius_deg", "field_width_deg", "field_height_deg", "pixel_scale_arcsec", "orientation_deg",
+  "parity", "wcs",
+];
+
+function checkSignedInSolvePermissions() {
+  const quoted = (names) => names.map((name) => `'${name}'`).join(", ");
+  const rows = readOnlyQuery(`
+    select 'update ' || c as what, has_column_privilege('authenticated', 'public.posts', c, 'UPDATE') as allowed
+      from unnest(array[${quoted([...SOLVE_COLUMNS, "solve_requested"])}]) c
+    union all
+    select 'insert ' || c, has_column_privilege('authenticated', 'public.posts', c, 'INSERT')
+      from unnest(array[${quoted([...SOLVE_COLUMNS, "solve_requested"])}]) c
+    union all
+    select 'write post_targets ' || p, has_table_privilege('authenticated', 'public.post_targets', p)
+      from unnest(array['INSERT', 'UPDATE', 'DELETE']) p
+    union all
+    select 'call ' || p.proname, has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'plate\\_solve\\_%'
+  `);
+  const allowed = Object.fromEntries(rows.map((row) => [row.what, row.allowed]));
+
+  check("signed-in users can choose whether their photo is solved", allowed["insert solve_requested"] === true);
+  check("signed-in users cannot change that choice afterwards", allowed["update solve_requested"] === false);
+  for (const column of SOLVE_COLUMNS) {
+    check(`signed-in users cannot set ${column}`, allowed[`insert ${column}`] === false && allowed[`update ${column}`] === false);
+  }
+  for (const privilege of ["INSERT", "UPDATE", "DELETE"]) {
+    check(`signed-in users cannot ${privilege.toLowerCase()} objects in photos`, allowed[`write post_targets ${privilege}`] === false);
+  }
+  const solveFunctions = rows.filter((row) => row.what.startsWith("call "));
+  check("all five plate_solve functions exist", solveFunctions.length === 5, String(solveFunctions.length));
+  for (const row of solveFunctions) check(`signed-in users cannot ${row.what}`, row.allowed === false);
 }
 
 async function main() {
@@ -69,8 +120,32 @@ async function main() {
   });
   check("someone not signed in cannot react", react.status === 401 || react.status === 403, String(react.status));
 
+  for (const [name, body] of [
+    ["plate_solve_claim_uploads", { max_posts: 1 }],
+    ["plate_solve_claim_checks", { max_posts: 1 }],
+    ["plate_solve_expire", {}],
+    ["plate_solve_save", { post: "00000000-0000-0000-0000-000000000000", result: {}, objects: [] }],
+    ["plate_solve_candidates", { center_ra_deg: 0, center_dec_deg: 0, radius_deg: 1 }],
+    ["count_posts", {}],
+  ]) {
+    const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    check(`someone not signed in cannot call ${name}`, [401, 403, 404].includes(response.status), String(response.status));
+  }
+
+  const objects = await fetch(`${url}/rest/v1/post_targets?select=post_id&limit=1`, { headers });
+  check("someone not signed in cannot read objects in photos", objects.status === 401 || objects.status === 403, String(objects.status));
+
+  const solver = await fetch(`${url}/functions/v1/plate-solve`, { method: "POST", headers, body: "{}" });
+  check("the plate-solve function refuses the public key", solver.status === 401 || solver.status === 403 || solver.status === 404, String(solver.status));
+
   const category = await fetch(`${url}/rest/v1/targets?id=eq.NGC1976&select=category`, { headers });
   check("targets have a category (M42 is a nebula)", (await category.json())[0]?.category === "nebula");
+
+  checkSignedInSolvePermissions();
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
