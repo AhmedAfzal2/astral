@@ -2,6 +2,9 @@ import { Image } from "expo-image";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, type LayoutRectangle, PixelRatio, Pressable, Text, View } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
+import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
+import { UNZOOMED, usePhotoZoom, type ZoomView } from "../hooks/usePhotoZoom";
 import { openCommunity } from "../navigation";
 import { type PhotoObject, type Post, postImageUrl, usePost } from "../posts";
 
@@ -18,17 +21,32 @@ const TAG_HEIGHT = 20;
 
 type Side = "right" | "left";
 type Box = { x: number; y: number; width: number; height: number };
+type Size = { width: number; height: number };
+/** `left` and `top` are where the object is while the photo is not zoomed. */
 type Placement = { object: PhotoObject; left: number; top: number; side: Side | null };
 
+function fittedSize(post: Post, area: Size): Size {
+  const fit = Math.min(area.width / post.image_width, area.height / post.image_height);
+  return { width: post.image_width * fit, height: post.image_height * fit };
+}
+
 /**
- * Where an object sits on screen. The photo is scaled to fit the area and centred; object
- * positions are in the photo's pixels with the centre of the first pixel at 1, 1.
+ * Where an object sits in the area while the photo is not zoomed. The photo is scaled to fit and
+ * centred; object positions are in the photo's pixels with the centre of the first pixel at 1, 1.
  */
-function screenPosition(post: Post, object: PhotoObject, area: LayoutRectangle) {
-  const scale = Math.min(area.width / post.image_width, area.height / post.image_height);
+function unzoomedPosition(post: Post, object: PhotoObject, area: Size) {
+  const fit = Math.min(area.width / post.image_width, area.height / post.image_height);
   return {
-    left: (area.width - post.image_width * scale) / 2 + (object.x - 0.5) * scale,
-    top: (area.height - post.image_height * scale) / 2 + (object.y - 0.5) * scale,
+    left: (area.width - post.image_width * fit) / 2 + (object.x - 0.5) * fit,
+    top: (area.height - post.image_height * fit) / 2 + (object.y - 0.5) * fit,
+  };
+}
+
+/** Where an unzoomed position is shown for a zoom view. */
+function zoomed(position: { left: number; top: number }, area: Size, view: ZoomView) {
+  return {
+    left: area.width / 2 + (position.left - area.width / 2) * view.scale + view.x,
+    top: area.height / 2 + (position.top - area.height / 2) * view.scale + view.y,
   };
 }
 
@@ -37,13 +55,14 @@ function overlaps(a: Box, b: Box): boolean {
 }
 
 /**
- * Every marker is drawn. Then, most notable objects first, each name goes on the side of its
- * marker where it covers no marker or name, preferring the side facing the middle of the photo.
- * If neither side is free, only the marker is drawn.
+ * Every marker is drawn. Then, for the current zoom view and most notable objects first, each
+ * name goes on the side of its marker where it stays in the area and covers no marker or name,
+ * preferring the side facing the middle. If neither side is free, only the marker is drawn.
  */
-function placeLabels(post: Post, objects: PhotoObject[], area: LayoutRectangle): Placement[] {
+function placeLabels(post: Post, objects: PhotoObject[], area: Size, view: ZoomView): Placement[] {
   const fontScale = PixelRatio.getFontScale();
-  const positions = objects.map((object) => screenPosition(post, object, area));
+  const unzoomed = objects.map((object) => unzoomedPosition(post, object, area));
+  const positions = unzoomed.map((position) => zoomed(position, area, view));
   const taken: Box[] = positions.map(({ left, top }) => ({
     x: left - MARKER_SIZE / 2,
     y: top - MARKER_SIZE / 2,
@@ -59,29 +78,39 @@ function placeLabels(post: Post, objects: PhotoObject[], area: LayoutRectangle):
       left: { x: left - MARKER_SIZE / 2 - width, y: top - height / 2, width, height },
     };
     const sides: Side[] = left < area.width / 2 ? ["right", "left"] : ["left", "right"];
-    const side =
-      sides.find((candidate) => {
-        const tag = tags[candidate];
-        return tag.x >= 0 && tag.x + tag.width <= area.width && !taken.some((box) => overlaps(box, tag));
-      }) ?? null;
+    const inArea = top - height / 2 >= 0 && top + height / 2 <= area.height;
+    const side = inArea
+      ? (sides.find((candidate) => {
+          const tag = tags[candidate];
+          return tag.x >= 0 && tag.x + tag.width <= area.width && !taken.some((box) => overlaps(box, tag));
+        }) ?? null)
+      : null;
     if (side) taken.push(tags[side]);
-    return { object, left, top, side };
+    return { object, ...unzoomed[index], side };
   });
 }
 
-function Label({ placement: { object, left, top, side }, area }: { placement: Placement; area: LayoutRectangle }) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type Zoom = { scale: SharedValue<number>; x: SharedValue<number>; y: SharedValue<number> };
+
+/** A marker, and the name where there is room. It follows the photo while it is zoomed or moved. */
+function Label({ placement: { object, left, top, side }, area, zoom }: { placement: Placement; area: Size; zoom: Zoom }) {
+  const position = useAnimatedStyle(() => {
+    const shownLeft = area.width / 2 + (left - area.width / 2) * zoom.scale.get() + zoom.x.get();
+    const shownTop = area.height / 2 + (top - area.height / 2) * zoom.scale.get() + zoom.y.get();
+    return side === "left"
+      ? { top: shownTop - MARKER_SIZE / 2, right: area.width - shownLeft - MARKER_SIZE / 2 }
+      : { top: shownTop - MARKER_SIZE / 2, left: shownLeft - MARKER_SIZE / 2 };
+  });
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={() => openCommunity.target(object.id)}
       accessibilityRole="link"
       accessibilityLabel={`${object.name}, ${object.type_label}`}
       hitSlop={6}
       className="absolute items-center"
-      style={{
-        top: top - MARKER_SIZE / 2,
-        ...(side === "left" ? { right: area.width - left - MARKER_SIZE / 2 } : { left: left - MARKER_SIZE / 2 }),
-        flexDirection: side === "left" ? "row-reverse" : "row",
-      }}
+      style={[{ flexDirection: side === "left" ? "row-reverse" : "row" }, position]}
     >
       <View
         className="rounded-full border-2 border-amber-300"
@@ -95,14 +124,55 @@ function Label({ placement: { object, left, top, side }, area }: { placement: Pl
           {object.name}
         </Text>
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
+  );
+}
+
+/** The photo, zoomable, with its labels. */
+function ZoomablePhoto({
+  post,
+  area,
+  objects,
+  showLabels,
+}: {
+  post: Post;
+  area: Size;
+  objects: PhotoObject[];
+  showLabels: boolean;
+}) {
+  const [view, setView] = useState<ZoomView>(UNZOOMED);
+  const content = useMemo(() => fittedSize(post, area), [post, area]);
+  const { gesture, photoStyle, scale, x, y } = usePhotoZoom(area, content, setView);
+  const zoom = useMemo<Zoom>(() => ({ scale, x, y }), [scale, x, y]);
+  const placements = useMemo(() => placeLabels(post, objects, area, view), [post, objects, area, view]);
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View className="flex-1 overflow-hidden">
+        <Animated.View style={[{ flex: 1 }, photoStyle]}>
+          <Image
+            source={{ uri: postImageUrl(post.image_path) }}
+            style={{ flex: 1 }}
+            contentFit="contain"
+            transition={150}
+            accessibilityLabel="Full-size photo. Pinch or double tap to zoom."
+          />
+        </Animated.View>
+        {showLabels
+          ? placements.map((placement) => (
+              // A new key when the name changes side, so no position from the old side is kept.
+              <Label key={`${placement.object.id}-${placement.side}`} placement={placement} area={area} zoom={zoom} />
+            ))
+          : null}
+      </View>
+    </GestureDetector>
   );
 }
 
 /**
- * A post's full-size photo on a black background. If the photo was solved, the most notable
- * objects in it are marked and named where there is room; tapping one opens its page. The labels
- * can be hidden.
+ * A post's full-size photo on a black background, which can be zoomed and moved. If the photo was
+ * solved, the most notable objects in it are marked and named where there is room; tapping one
+ * opens its page. The labels can be hidden.
  */
 export function PhotoScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -112,10 +182,6 @@ export function PhotoScreen() {
 
   const data = post.data;
   const labelled = useMemo(() => data?.objects.slice(0, MAX_LABELS) ?? [], [data]);
-  const placements = useMemo(
-    () => (data && area ? placeLabels(data, labelled, area) : []),
-    [data, labelled, area],
-  );
 
   return (
     <View className="flex-1 bg-black">
@@ -139,16 +205,7 @@ export function PhotoScreen() {
       />
       {data ? (
         <View className="flex-1" onLayout={(event) => setArea(event.nativeEvent.layout)}>
-          <Image
-            source={{ uri: postImageUrl(data.image_path) }}
-            style={{ flex: 1 }}
-            contentFit="contain"
-            transition={150}
-            accessibilityLabel="Full-size photo"
-          />
-          {showLabels && area
-            ? placements.map((placement) => <Label key={placement.object.id} placement={placement} area={area} />)
-            : null}
+          {area ? <ZoomablePhoto post={data} area={area} objects={labelled} showLabels={showLabels} /> : null}
         </View>
       ) : post.isPending ? (
         <ActivityIndicator className="mt-12" color="white" />
