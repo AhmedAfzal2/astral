@@ -1,8 +1,8 @@
-import { router } from "expo-router";
 import { type ReactElement, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
 import { useAuth } from "@/shared/auth";
+import { openCommunity } from "../navigation";
 import { type FeedFilters, type Post, useDeletePost, useFeed, useToggleStar } from "../posts";
 import { PostCard } from "./PostCard";
 
@@ -16,7 +16,8 @@ type Props = {
 
 /**
  * Posts newest first, loading more on scroll, with pull to refresh, stars and delete. Tapping a
- * post's target or author opens their page, unless the list is already showing only them.
+ * post's time opens the post, its photo opens the full-size photo, and its target or author opens
+ * their page, unless the list is already showing only them.
  */
 export function PostList({ filters, header, emptyText, onRefresh }: Props) {
   const { state } = useAuth();
@@ -73,21 +74,14 @@ export function PostList({ filters, header, emptyText, onRefresh }: Props) {
             deleting={deletion.isPending && deletion.variables?.id === item.id}
             onDelete={(post) => deletion.mutate(post)}
             onToggleStar={(post: Post) => star.mutate({ postId: post.id, starred: !post.starred })}
-            onOpenImage={(post: Post) =>
-              router.push({ pathname: "/community/photo", params: { path: post.image_path } })
-            }
+            onOpenImage={(post: Post) => openCommunity.photo(post.id)}
+            onOpenPost={(post: Post) => openCommunity.post(post.id)}
             onOpenTarget={
-              filters.targetId
-                ? undefined
-                : (post: Post) => post.target_id && router.push({ pathname: "/community/target/[id]", params: { id: post.target_id } })
+              filters.targetId ? undefined : (post: Post) => post.target_id && openCommunity.target(post.target_id)
             }
             currentTargetId={filters.targetId}
-            onOpenObject={(targetId) => router.push({ pathname: "/community/target/[id]", params: { id: targetId } })}
-            onOpenAuthor={
-              filters.authorId
-                ? undefined
-                : (post: Post) => router.push({ pathname: "/community/user/[id]", params: { id: post.user_id } })
-            }
+            onOpenObject={openCommunity.target}
+            onOpenAuthor={filters.authorId ? undefined : (post: Post) => openCommunity.user(post.user_id)}
           />
         )}
         onEndReached={() => {

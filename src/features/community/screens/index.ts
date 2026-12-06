@@ -1,6 +1,10 @@
+export { AboutScreen } from "./AboutScreen";
+export { ChangePasswordScreen } from "./ChangePasswordScreen";
 export { EditProfileScreen } from "./EditProfileScreen";
 export { FeedScreen } from "./FeedScreen";
 export { NewPostScreen } from "./NewPostScreen";
 export { PhotoScreen } from "./PhotoScreen";
+export { PostScreen } from "./PostScreen";
 export { ProfileScreen } from "./ProfileScreen";
+export { SettingsScreen } from "./SettingsScreen";
 export { TargetScreen } from "./TargetScreen";

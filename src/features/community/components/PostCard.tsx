@@ -10,6 +10,10 @@ type Props = {
   post: Post;
   isOwn: boolean;
   onOpenImage: (post: Post) => void;
+  /** Left out on the post page itself. */
+  onOpenPost?: (post: Post) => void;
+  /** Lists every object found in the photo instead of the first few. */
+  showAllObjects?: boolean;
   /** Left out where the target or author page is already open. */
   onOpenTarget?: (post: Post) => void;
   onOpenAuthor?: (post: Post) => void;
@@ -36,7 +40,13 @@ function Detail({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function SkySection({ post, onOpenObject, currentTargetId }: Pick<Props, "post" | "onOpenObject" | "currentTargetId">) {
+function SkySection({
+  post,
+  onOpenObject,
+  currentTargetId,
+  onOpenPost,
+  showAllObjects = false,
+}: Pick<Props, "post" | "onOpenObject" | "currentTargetId" | "onOpenPost" | "showAllObjects">) {
   if (post.solve_status === "skipped") return null;
   if (post.solve_status === "failed") {
     return <Text className="pt-2 text-sm text-zinc-500">Couldn&apos;t work out where this is in the sky.</Text>;
@@ -44,13 +54,14 @@ function SkySection({ post, onOpenObject, currentTargetId }: Pick<Props, "post" 
   if (post.solve_status !== "solved") {
     return <Text className="pt-2 text-sm text-zinc-500">Finding where this is in the sky…</Text>;
   }
-  const extra = post.objects.length - SHOWN_OBJECTS;
+  const shown = showAllObjects ? post.objects : post.objects.slice(0, SHOWN_OBJECTS);
+  const extra = post.objects.length - shown.length;
   return (
     <View className="gap-1 pt-2">
       {post.objects.length > 0 ? (
         <View className="flex-row flex-wrap items-center gap-2">
           <Text className="text-sm text-zinc-500">In this photo:</Text>
-          {post.objects.slice(0, SHOWN_OBJECTS).map((object) =>
+          {shown.map((object) =>
             object.id === currentTargetId ? (
               <Text key={object.id} className="rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-900">
                 {object.name}
@@ -66,7 +77,15 @@ function SkySection({ post, onOpenObject, currentTargetId }: Pick<Props, "post" 
               </Pressable>
             ),
           )}
-          {extra > 0 ? <Text className="text-sm text-zinc-500">and {extra} more</Text> : null}
+          {extra > 0 ? (
+            onOpenPost ? (
+              <Pressable onPress={() => onOpenPost(post)} accessibilityRole="link" hitSlop={8}>
+                <Text className="text-sm font-medium text-indigo-700">and {extra} more</Text>
+              </Pressable>
+            ) : (
+              <Text className="text-sm text-zinc-500">and {extra} more</Text>
+            )
+          ) : null}
         </View>
       ) : (
         <Text className="text-sm text-zinc-500">No catalogue objects in this photo.</Text>
@@ -92,6 +111,8 @@ export function PostCard({
   post,
   isOwn,
   onOpenImage,
+  onOpenPost,
+  showAllObjects,
   onOpenTarget,
   onOpenAuthor,
   onOpenObject,
@@ -109,17 +130,25 @@ export function PostCard({
   return (
     <View className="border-b border-zinc-200 bg-white pb-4">
       <View className="flex-row items-center justify-between px-4 py-3">
-        <Pressable
-          onPress={onOpenAuthor ? () => onOpenAuthor(post) : undefined}
-          disabled={!onOpenAuthor}
-          accessibilityRole={onOpenAuthor ? "link" : "text"}
-          className="flex-1 py-1"
-        >
-          <Text className="text-base font-semibold text-zinc-900">
-            @{post.username ?? "unknown"}
-            <Text className="font-normal text-zinc-500"> · {formatPostedAgo(post.created_at)}</Text>
-          </Text>
-        </Pressable>
+        <View className="flex-1 flex-row items-center">
+          <Pressable
+            onPress={onOpenAuthor ? () => onOpenAuthor(post) : undefined}
+            disabled={!onOpenAuthor}
+            accessibilityRole={onOpenAuthor ? "link" : "text"}
+            className="py-1"
+          >
+            <Text className="text-base font-semibold text-zinc-900">@{post.username ?? "unknown"}</Text>
+          </Pressable>
+          <Pressable
+            onPress={onOpenPost ? () => onOpenPost(post) : undefined}
+            disabled={!onOpenPost}
+            accessibilityRole={onOpenPost ? "link" : "text"}
+            accessibilityHint={onOpenPost ? "Opens this post" : undefined}
+            className="flex-1 py-1"
+          >
+            <Text className="text-base text-zinc-500"> · {formatPostedAgo(post.created_at)}</Text>
+          </Pressable>
+        </View>
         {isOwn ? (
           <Pressable onPress={confirmDelete} disabled={deleting} accessibilityRole="button" className="py-1 pl-4">
             <Text className={`text-sm font-medium ${deleting ? "text-zinc-400" : "text-red-600"}`}>
@@ -129,7 +158,11 @@ export function PostCard({
         ) : null}
       </View>
 
-      <Pressable onPress={() => onOpenImage(post)} accessibilityRole="imagebutton" accessibilityLabel="Open the full photo">
+      <Pressable
+        onPress={() => onOpenImage(post)}
+        accessibilityRole="imagebutton"
+        accessibilityLabel={post.objects.length > 0 ? "Open the full photo with labels" : "Open the full photo"}
+      >
         <Image
           source={{ uri: postImageUrl(post.preview_path) }}
           style={{ width: "100%", aspectRatio: post.image_width / post.image_height, backgroundColor: "#09090b" }}
@@ -184,7 +217,13 @@ export function PostCard({
             value={post.latitude !== null && post.longitude !== null ? formatLocation(post.latitude, post.longitude) : null}
           />
         </View>
-        <SkySection post={post} onOpenObject={onOpenObject} currentTargetId={currentTargetId} />
+        <SkySection
+          post={post}
+          onOpenObject={onOpenObject}
+          currentTargetId={currentTargetId}
+          onOpenPost={onOpenPost}
+          showAllObjects={showAllObjects}
+        />
       </View>
     </View>
   );

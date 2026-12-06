@@ -18,6 +18,15 @@ export function postImageUrl(path: string): string {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
+/** Location comes back as Postgres numeric, which arrives as text. */
+function fromRow(post: Post): Post {
+  return {
+    ...post,
+    latitude: post.latitude === null ? null : Number(post.latitude),
+    longitude: post.longitude === null ? null : Number(post.longitude),
+  };
+}
+
 export async function fetchFeed(cursor: FeedCursor, filters: FeedFilters = {}): Promise<Result<Post[]>> {
   const { data, error } = await supabase.rpc("feed_posts", {
     before_created_at: cursor?.createdAt ?? null,
@@ -29,14 +38,15 @@ export async function fetchFeed(cursor: FeedCursor, filters: FeedFilters = {}): 
     max_results: FEED_PAGE_SIZE,
   });
   if (error) return failure(error);
-  return {
-    ok: true,
-    value: (data as Post[]).map((post) => ({
-      ...post,
-      latitude: post.latitude === null ? null : Number(post.latitude),
-      longitude: post.longitude === null ? null : Number(post.longitude),
-    })),
-  };
+  return { ok: true, value: (data as Post[]).map(fromRow) };
+}
+
+/** One post, or null if it doesn't exist (for example it was deleted). */
+export async function fetchPost(id: string): Promise<Result<Post | null>> {
+  const { data, error } = await supabase.rpc("feed_posts", { post: id, max_results: 1 });
+  if (error) return failure(error);
+  const [post] = data as Post[];
+  return { ok: true, value: post ? fromRow(post) : null };
 }
 
 export type NewPost = PostDetails & {

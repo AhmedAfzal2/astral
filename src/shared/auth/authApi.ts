@@ -65,3 +65,17 @@ export async function updatePassword(password: string): Promise<Result> {
   const { error } = await supabase.auth.updateUser({ password });
   return error ? failure(error) : { ok: true, value: undefined };
 }
+
+/**
+ * Changes a signed-in user's password. The current password is checked by signing in with it
+ * again first, so someone holding an unlocked phone can't take over the account.
+ */
+export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<Result> {
+  const check = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password: currentPassword });
+  if (check.error) {
+    return check.error.code === "invalid_credentials"
+      ? { ok: false, message: "Your current password is wrong.", code: "invalid_credentials" }
+      : failure(check.error);
+  }
+  return updatePassword(newPassword);
+}

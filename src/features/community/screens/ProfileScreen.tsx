@@ -1,12 +1,12 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
-import { signOut, useAuth } from "@/shared/auth";
+import { useAuth } from "@/shared/auth";
 import { PostList } from "../components/PostList";
 import { useProfile } from "../hooks/useProfile";
 import { usePostCount } from "../posts";
 
-/** A person's username, bio and photos. On your own page you can edit it or sign out. */
+/** A person's username, bio and photos. On your own page you can edit it or open settings. */
 export function ProfileScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { state } = useAuth();
@@ -45,7 +45,7 @@ export function ProfileScreen() {
             <Button title="Edit profile" onPress={() => router.push("/community/edit-profile")} />
           </View>
           <View className="flex-1 justify-center">
-            <Button title="Sign out" variant="link" onPress={() => signOut()} />
+            <Button title="Settings" variant="link" onPress={() => router.push("/community/settings")} />
           </View>
         </View>
       ) : null}

@@ -38,8 +38,14 @@ export type Post = {
   field_height_deg: number | null;
   pixel_scale_arcsec: number | null;
   /** Catalogue objects inside the photo, most notable first. */
-  objects: { id: string; name: string }[];
+  objects: PhotoObject[];
 };
+
+/**
+ * A catalogue object found in a photo, with its position in the uploaded image in pixels (FITS
+ * convention: the centre of the top-left pixel is 1, 1).
+ */
+export type PhotoObject = { id: string; name: string; type_label: string; x: number; y: number };
 
 /**
  * Plate solving progress: waiting to be sent, being sent, sent to Astrometry.net, done, given

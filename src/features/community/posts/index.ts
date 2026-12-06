@@ -3,8 +3,8 @@ export { FEED_PAGE_SIZE, postImageUrl } from "./postsApi";
 export type { NewPost } from "./postsApi";
 export { prepareImages } from "./prepareImage";
 export type { PreparedImage } from "./prepareImage";
-export type { FeedCursor, FeedFilters, Post, SolveStatus } from "./types";
-export { useCreatePost, useDeletePost, useFeed, usePostCount, useToggleStar } from "./useFeed";
+export type { FeedCursor, FeedFilters, PhotoObject, Post, SolveStatus } from "./types";
+export { useCreatePost, useDeletePost, useFeed, usePost, usePostCount, useToggleStar } from "./useFeed";
 export {
   EMPTY_POST_FORM,
   formatDuration,
