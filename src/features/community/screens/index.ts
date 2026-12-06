@@ -2,6 +2,7 @@ export { AboutScreen } from "./AboutScreen";
 export { ChangePasswordScreen } from "./ChangePasswordScreen";
 export { EditProfileScreen } from "./EditProfileScreen";
 export { FeedScreen } from "./FeedScreen";
+export { NearbyScreen } from "./NearbyScreen";
 export { NewPostScreen } from "./NewPostScreen";
 export { PhotoScreen } from "./PhotoScreen";
 export { PostScreen } from "./PostScreen";

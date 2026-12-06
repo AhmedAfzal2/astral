@@ -1,6 +1,6 @@
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useAuth } from "@/shared/auth";
 import type { TargetCategory } from "@/shared/targets";
 import { FeedFilterBar } from "../components/FeedFilterBar";
@@ -39,7 +39,12 @@ export function FeedScreen() {
                 />
               )
             : undefined,
-          headerRight: () => <HeaderButton title="New post" side="right" onPress={() => router.push("/community/new-post")} />,
+          headerRight: () => (
+            <View className="flex-row">
+              <HeaderButton title="Nearby" side="right" onPress={() => router.push("/community/nearby")} />
+              <HeaderButton title="New post" side="right" onPress={() => router.push("/community/new-post")} />
+            </View>
+          ),
         }}
       />
       <PostList
