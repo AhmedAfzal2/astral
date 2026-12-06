@@ -1,18 +1,38 @@
+import * as ImagePicker from "expo-image-picker";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { Button, FormMessage, TextField } from "@/features/auth/components";
 import type { FieldHint } from "@/features/auth/components/TextField";
 import { useUsernameAvailability } from "@/features/auth/hooks/useUsernameAvailability";
 import { MAX_BIO_LENGTH, normalizeUsername, useAuth, validateBio, validateUsername } from "@/shared/auth";
-import { useUpdateProfile } from "../hooks/useProfile";
+import { Avatar } from "../components/Avatar";
+import { useChangeAvatar, useUpdateProfile } from "../hooks/useProfile";
 
-/** Change your username and bio. */
+/** Change your profile photo, username and bio. The photo is saved as soon as it is chosen. */
 export function EditProfileScreen() {
   const { state } = useAuth();
   const userId = state.status === "signedIn" ? state.session.user.id : "";
   const current = state.status === "signedIn" && state.profile.status === "loaded" ? state.profile.profile : null;
   const update = useUpdateProfile(userId);
+  const avatar = useChangeAvatar(userId, current?.avatar_path ?? null);
+
+  const choosePhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: "images",
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+      exif: false,
+    });
+    if (!result.canceled) avatar.mutate(result.assets[0].uri);
+  };
+
+  const confirmRemovePhoto = () =>
+    Alert.alert("Remove your profile photo?", undefined, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => avatar.mutate(null) },
+    ]);
 
   const [username, setUsername] = useState(current?.username ?? "");
   const [bio, setBio] = useState(current?.bio ?? "");
@@ -42,6 +62,26 @@ export function EditProfileScreen() {
     <KeyboardAvoidingView className="flex-1 bg-white" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
       <Stack.Screen options={{ title: "Edit profile" }} />
       <ScrollView contentContainerClassName="gap-4 p-6 pb-12" keyboardShouldPersistTaps="handled">
+        <View className="items-center gap-1">
+          <View>
+            <Avatar path={current?.avatar_path ?? null} username={current?.username ?? null} size={112} />
+            {avatar.isPending ? (
+              <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
+                <ActivityIndicator color="white" />
+              </View>
+            ) : null}
+          </View>
+          <Button
+            title={current?.avatar_path ? "Change photo" : "Add a photo"}
+            variant="link"
+            onPress={choosePhoto}
+            disabled={avatar.isPending}
+          />
+          {current?.avatar_path ? (
+            <Button title="Remove photo" variant="link" onPress={confirmRemovePhoto} disabled={avatar.isPending} />
+          ) : null}
+          <FormMessage message={avatar.error?.message ?? null} />
+        </View>
         <TextField
           label="Username"
           value={username}

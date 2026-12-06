@@ -6,6 +6,8 @@ export type Post = {
   created_at: string;
   user_id: string;
   username: string | null;
+  /** The author's profile photo, or null for none. */
+  avatar_path: string | null;
   target_id: string | null;
   target_designation: string | null;
   target_name: string | null;

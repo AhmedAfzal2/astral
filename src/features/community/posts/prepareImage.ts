@@ -6,6 +6,8 @@ export type PreparedImage = { bytes: Uint8Array; width: number; height: number }
 /** Longest edge of the full image, and of the smaller copy shown in the feed. */
 const FULL_EDGE = 2048;
 const PREVIEW_EDGE = 1080;
+/** Edge of a profile photo, enough for the largest place it is shown on a sharp screen. */
+const AVATAR_EDGE = 512;
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -28,6 +30,34 @@ async function saveScaled(source: ImageRef, maxEdge: number, compress: number): 
   } finally {
     scaled?.release();
     context.release();
+  }
+}
+
+/**
+ * Makes a square profile photo (up to 512 px) from a photo on the phone, cropped from the
+ * middle if it isn't square already.
+ */
+export async function prepareAvatar(uri: string): Promise<PreparedImage> {
+  const loading = ImageManipulator.manipulate(uri);
+  let original: ImageRef | null = null;
+  let cropping: ReturnType<typeof ImageManipulator.manipulate> | null = null;
+  let square: ImageRef | null = null;
+  try {
+    original = await loading.renderAsync();
+    const edge = Math.min(original.width, original.height);
+    cropping = ImageManipulator.manipulate(original).crop({
+      originX: Math.floor((original.width - edge) / 2),
+      originY: Math.floor((original.height - edge) / 2),
+      width: edge,
+      height: edge,
+    });
+    square = await cropping.renderAsync();
+    return await saveScaled(square, AVATAR_EDGE, 0.85);
+  } finally {
+    square?.release();
+    cropping?.release();
+    original?.release();
+    loading.release();
   }
 }
 

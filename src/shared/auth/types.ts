@@ -6,7 +6,8 @@ export type Profile = {
   username: string | null;
   display_name: string | null;
   bio: string | null;
-  avatar_url: string | null;
+  /** The profile photo in the avatars bucket, or null for none. */
+  avatar_path: string | null;
 };
 
 export type ProfileState =

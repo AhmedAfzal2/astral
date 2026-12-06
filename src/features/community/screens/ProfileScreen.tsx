@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
 import { useAuth } from "@/shared/auth";
+import { Avatar } from "../components/Avatar";
 import { PostList } from "../components/PostList";
 import { useProfile } from "../hooks/useProfile";
 import { usePostCount } from "../posts";
@@ -34,7 +35,10 @@ export function ProfileScreen() {
   const username = `@${profile.data.username ?? "unknown"}`;
   const header = (
     <View className="gap-3 border-b border-zinc-200 bg-white p-4">
-      <Text className="text-2xl font-bold text-zinc-900">{username}</Text>
+      <View className="flex-row items-center gap-4">
+        <Avatar path={profile.data.avatar_path} username={profile.data.username} size={72} />
+        <Text className="flex-1 text-2xl font-bold text-zinc-900">{username}</Text>
+      </View>
       {profile.data.bio ? <Text className="text-base text-zinc-700">{profile.data.bio}</Text> : null}
       {count.data !== undefined ? (
         <Text className="text-sm text-zinc-500">{count.data === 1 ? "1 photo" : `${count.data} photos`}</Text>

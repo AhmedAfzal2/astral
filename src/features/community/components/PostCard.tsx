@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { Alert, Pressable, Text, View } from "react-native";
 import { formatDec, formatRa, formatSize } from "@/shared/targets";
 import { formatDate, formatDuration, formatLocation, formatPostedAgo, type Post, postImageUrl } from "../posts";
+import { Avatar } from "./Avatar";
 
 /** How many objects found in a photo are listed before "and N more". */
 const SHOWN_OBJECTS = 8;
@@ -135,8 +136,9 @@ export function PostCard({
             onPress={onOpenAuthor ? () => onOpenAuthor(post) : undefined}
             disabled={!onOpenAuthor}
             accessibilityRole={onOpenAuthor ? "link" : "text"}
-            className="py-1"
+            className="flex-row items-center gap-2 py-1"
           >
+            <Avatar path={post.avatar_path} username={post.username} size={32} />
             <Text className="text-base font-semibold text-zinc-900">@{post.username ?? "unknown"}</Text>
           </Pressable>
           <Pressable

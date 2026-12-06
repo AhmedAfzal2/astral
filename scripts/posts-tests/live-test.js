@@ -1,8 +1,8 @@
 // Checks on the live Supabase project that posts, reactions and images are closed to anyone who is
-// not signed in, using the app's public key from .env.local, and that signed-in users cannot set
-// or change plate solving results, read from the database's permissions through the linked
-// Supabase CLI. Signed-in behaviour (posting, reading the feed, deleting only your own posts) is
-// tested in the app.
+// not signed in, using the app's public key from .env.local. Through the linked Supabase CLI it
+// also reads the database's rules to check that signed-in users cannot set or change plate
+// solving results, and that profile photos can only point into the user's own folder. Signed-in
+// behaviour (posting, reading the feed, deleting only your own posts) is tested in the app.
 // Usage: node scripts/posts-tests/live-test.js (after `npx supabase login` and `npx supabase link`)
 
 const { spawnSync } = require("child_process");
@@ -77,6 +77,49 @@ function checkSignedInSolvePermissions() {
   for (const row of solveFunctions) check(`signed-in users cannot ${row.what}`, row.allowed === false);
 }
 
+/**
+ * Runs the live profile photo rule (read from the database, not copied here) on sample values,
+ * and checks the avatars bucket settings.
+ */
+function checkAvatarRules() {
+  const [constraint] = readOnlyQuery(
+    "select pg_get_constraintdef(oid) as definition from pg_constraint where conname = 'profiles_avatar_path_own_folder'",
+  );
+  check("profiles have the avatar folder rule", Boolean(constraint));
+  if (constraint) {
+    const expression = /^CHECK \((.*)\)$/s.exec(constraint.definition)?.[1];
+    const owner = "11111111-2222-4333-8444-555555555555";
+    const other = "99999999-8888-4777-8666-555555555555";
+    const photo = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const samples = [
+      ["a photo in your own folder", `${owner}/${photo}.jpg`, true],
+      ["a photo in someone else's folder", `${other}/${photo}.jpg`, false],
+      ["an outside link", `https://example.com/${owner}/${photo}.jpg`, false],
+      ["a path with extra folders", `${owner}/x/${photo}.jpg`, false],
+      ["a file that is not a .jpg", `${owner}/${photo}.png`, false],
+      ["a name that is not a random id", `${owner}/me.jpg`, false],
+    ];
+    const values = samples.map(([, path], index) => `(${index}, '${owner}'::uuid, '${path}')`).join(", ");
+    const rows = readOnlyQuery(
+      `select i, (${expression}) as allowed from (values ${values}) as t(i, id, avatar_path) order by i`,
+    );
+    samples.forEach(([label, , expected], index) => {
+      check(`avatar rule: ${label} is ${expected ? "allowed" : "refused"}`, rows[index]?.allowed === expected);
+    });
+  }
+
+  const [bucket] = readOnlyQuery(
+    "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'",
+  );
+  check(
+    "the avatars bucket is public, JPEG only, up to 1 MB",
+    bucket?.public === true &&
+      Number(bucket.file_size_limit) === 1048576 &&
+      JSON.stringify(bucket.allowed_mime_types) === JSON.stringify(["image/jpeg"]),
+    JSON.stringify(bucket),
+  );
+}
+
 async function main() {
   const read = await fetch(`${url}/rest/v1/posts?select=id&limit=1`, { headers });
   check("someone not signed in cannot read posts", read.status === 401 || read.status === 403, String(read.status));
@@ -145,7 +188,15 @@ async function main() {
   const category = await fetch(`${url}/rest/v1/targets?id=eq.NGC1976&select=category`, { headers });
   check("targets have a category (M42 is a nebula)", (await category.json())[0]?.category === "nebula");
 
+  const avatarUpload = await fetch(`${url}/storage/v1/object/avatars/anyone/test.jpg`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "image/jpeg" },
+    body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+  });
+  check("someone not signed in cannot upload a profile photo", avatarUpload.status >= 400 && avatarUpload.status < 500, String(avatarUpload.status));
+
   checkSignedInSolvePermissions();
+  checkAvatarRules();
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
