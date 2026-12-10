@@ -1,8 +1,61 @@
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
-import { StarCatalog } from "./types";
+import { SkyVectors, StarCatalog } from "./types";
 
-export function parseStars(buffer: ArrayBuffer): StarCatalog {
+// Converts RA/Dec (radians) to J2000 equatorial vectors once at startup
+function buildJ2000Vectors(ras: Float32Array, decs: Float32Array): SkyVectors {
+  const count = ras.length;
+  const easts = new Float32Array(count);
+  const norths = new Float32Array(count);
+  const ups = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const raRad = ras[i];
+    const decRad = decs[i];
+    const cosDec = Math.cos(decRad);
+
+    easts[i] = cosDec * Math.cos(raRad);
+    norths[i] = cosDec * Math.sin(raRad);
+    ups[i] = Math.sin(decRad);
+  }
+
+  return { easts, norths, ups };
+}
+
+function parseConstellationLines(
+  buffer: ArrayBuffer,
+  expectedStarCount: number,
+): { lines: Uint16Array; isConstellationStar: Uint8Array } {
+  const view = new DataView(buffer);
+  const magic = String.fromCharCode(
+    view.getUint8(0),
+    view.getUint8(1),
+    view.getUint8(2),
+    view.getUint8(3),
+  );
+  if (magic !== "ACST") throw new Error("Not an Astral constellation file");
+
+  const segmentCount = view.getUint16(4, true);
+  const starCount = view.getUint16(6, true);
+  if (starCount !== expectedStarCount) {
+    throw new Error(
+      `Constellation star count (${starCount}) does not match catalog (${expectedStarCount})`,
+    );
+  }
+
+  const pairsLen = segmentCount * 2;
+  const pairsBytes = pairsLen * 2;
+
+  const lines = new Uint16Array(buffer, 8, pairsLen);
+  const isConstellationStar = new Uint8Array(buffer, 8 + pairsBytes, starCount);
+
+  return { lines, isConstellationStar };
+}
+
+export function parseStars(
+  buffer: ArrayBuffer,
+  linesBuffer: ArrayBuffer,
+): StarCatalog {
   const view = new DataView(buffer);
   const magic = String.fromCharCode(
     view.getUint8(0),
@@ -41,33 +94,44 @@ export function parseStars(buffer: ArrayBuffer): StarCatalog {
       ...namePool.subarray(nameOffsets[i], nameOffsets[i + 1]),
     );
 
-  return { count, ras, decs, mags, hips, tints, getName };
-}
+  const skyVectors = buildJ2000Vectors(ras, decs);
+  const { lines, isConstellationStar } = parseConstellationLines(
+    linesBuffer,
+    count,
+  );
 
-// For constellation lines: HIP id -> index into the arrays above
-export function buildHipIndex(cat: StarCatalog): Map<number, number> {
-  const map = new Map<number, number>();
-  for (let i = 0; i < cat.count; i++) if (cat.hips[i]) map.set(cat.hips[i], i);
-  return map;
+  return {
+    count,
+    skyVectors,
+    mags,
+    hips,
+    tints,
+    lines,
+    isConstellationStar,
+    getName,
+  };
 }
 
 let cachedCatalog: StarCatalog | null = null;
 let loadPromise: Promise<StarCatalog> | null = null;
+
+async function loadBinary(moduleId: number): Promise<ArrayBuffer> {
+  const asset = Asset.fromModule(moduleId);
+  await asset.downloadAsync();
+  return new File(asset.localUri!).arrayBuffer();
+}
 
 export function loadStarCatalog(): Promise<StarCatalog> {
   if (cachedCatalog) return Promise.resolve(cachedCatalog);
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
-    const asset = Asset.fromModule(
-      require("../../../assets/catalogs/stars_catalog.bin"),
-    );
-    await asset.downloadAsync();
+    const [starsBuffer, linesBuffer] = await Promise.all([
+      loadBinary(require("../../../assets/catalogs/stars_catalog.bin")),
+      loadBinary(require("../../../assets/catalogs/constellation_lines.bin")),
+    ]);
 
-    const file = new File(asset.localUri!);
-    const buffer = await file.arrayBuffer();
-
-    cachedCatalog = parseStars(buffer);
+    cachedCatalog = parseStars(starsBuffer, linesBuffer);
     return cachedCatalog;
   })();
 

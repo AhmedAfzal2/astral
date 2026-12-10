@@ -1,7 +1,10 @@
-import type { CameraBasis } from "./types";
+import * as Astronomy from "astronomy-engine";
+import { Vec3 } from "./sensors";
+import type { CameraBasis, EqjCameraBasis } from "./types";
 
+export const ARCSEC2RAD = Math.PI / (180 * 3600);
 export const DEG2RAD = Math.PI / 180;
-export const MIN_FOV = 5;
+export const MIN_FOV = 1;
 export const MAX_FOV = 90;
 
 const STAR_TINT_RGB: readonly [number, number, number][] = [
@@ -30,8 +33,11 @@ export function formatStarColor(
 }
 
 // Compute approximate Local Sidereal Time (in radians) for observer longitude
-export function getLocalSiderealTimeRad(date: Date, lonDeg: number): number {
-  const jd = date.getTime() / 86400000 + 2440587.5;
+export function getLocalSiderealTimeRad(
+  timestampMs: number,
+  lonDeg: number,
+): number {
+  const jd = timestampMs / 86400000 + 2440587.5;
   const d = jd - 2451545.0;
   const gmstDeg = (280.46061837 + 360.98564736629 * d) % 360;
   const lstDeg = (((gmstDeg + lonDeg) % 360) + 360) % 360;
@@ -52,8 +58,39 @@ export function cameraFromAzAlt(azDeg: number, altDeg: number): CameraBasis {
 }
 
 // Azimuth/altitude in degrees of where the camera looks
-export function azAltFromCamera({ f }: CameraBasis): { az: number; alt: number } {
+export function azAltFromCamera({ f }: CameraBasis): {
+  az: number;
+  alt: number;
+} {
   const az = (Math.atan2(f.east, f.north) / DEG2RAD + 360) % 360;
   const alt = Math.asin(Math.max(-1, Math.min(1, f.up))) / DEG2RAD;
   return { az, alt };
+}
+
+// converts the camera f r u vectors to equatorial JNow vectors
+export function cameraToJ2000(
+  cameraEnu: CameraBasis,
+  date: Date,
+  observer: Astronomy.Observer,
+): EqjCameraBasis {
+  // Computes the combined ENU -> JNow -> J2000 rotation matrix
+  const rotMat = Astronomy.Rotation_HOR_EQJ(date, observer);
+  const astroTime = Astronomy.MakeTime(date);
+
+  const rotateEnuVec = (v: {
+    east: number;
+    north: number;
+    up: number;
+  }): Vec3 => {
+    // Map ENU to Astronomy Engine's HOR (x=North, y=West, z=Up)
+    const horVec = new Astronomy.Vector(v.north, -v.east, v.up, astroTime);
+    const eqjVec = Astronomy.RotateVector(rotMat, horVec);
+    return { x: eqjVec.x, y: eqjVec.y, z: eqjVec.z };
+  };
+
+  return {
+    f: rotateEnuVec(cameraEnu.f),
+    r: rotateEnuVec(cameraEnu.r),
+    u: rotateEnuVec(cameraEnu.u),
+  };
 }
