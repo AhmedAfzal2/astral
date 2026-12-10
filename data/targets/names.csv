@@ -1,0 +1,192 @@
+action;id;name;source;note
+remove;IC0434;Flame Nebula;wikipedia:Flame_Nebula;OpenNGC error: the Flame Nebula is NGC 2024, IC 434 is the nebula behind the Horsehead
+add;NGC2024;Flame Nebula;wikipedia:Flame_Nebula;
+remove;NGC0040;Bow-Tie nebula;wikipedia:Caldwell_catalogue;capitalisation
+add;NGC0040;Bow-Tie Nebula;wikipedia:Caldwell_catalogue;
+remove;NGC0104;47 Tuc Cluster;wikipedia:Caldwell_catalogue;abbreviated in OpenNGC
+add;NGC0104;47 Tucanae;wikipedia:Caldwell_catalogue;
+remove;IC0348;omi Per Cloud;openngc;abbreviated in OpenNGC
+add;IC0348;Omicron Persei Cloud;openngc;the OpenNGC name written out
+remove;IC1318;gam Cyg;wikipedia:IC_1318;the star's abbreviation, not the nebula's name
+add;IC1318;Gamma Cygni Nebula;wikipedia:IC_1318;OpenNGC types IC 1318 as the star Sadr
+add;IC1318;Sadr Region;wikipedia:IC_1318;
+remove;IC2391;omi Vel Cluster;wikipedia:Caldwell_catalogue;abbreviated in OpenNGC
+add;IC2391;Omicron Velorum Cluster;wikipedia:Caldwell_catalogue;
+remove;IC2602;tet Car Cluster;openngc;abbreviated in OpenNGC
+add;IC2602;Southern Pleiades;wikipedia:List_of_open_clusters;
+add;IC2602;Theta Carinae Cluster;openngc;the OpenNGC name written out
+remove;IC2944;lam Cen Nebula;wikipedia:Caldwell_catalogue;abbreviated in OpenNGC
+add;IC2944;Running Chicken Nebula;wikipedia:List_of_diffuse_nebulae;
+add;IC2944;Lambda Centauri Nebula;wikipedia:Caldwell_catalogue;
+remove;IC4604;rho Oph Nebula;openngc;abbreviated in OpenNGC
+add;IC4604;Rho Ophiuchi Nebula;openngc;the OpenNGC name written out
+remove;IC4715;Small Sgr Star Cloud;wikipedia:List_of_Messier_objects;abbreviated in OpenNGC
+add;IC4715;Small Sagittarius Star Cloud;wikipedia:List_of_Messier_objects;
+remove;NGC1909;the Witch Head Nebula;wikipedia:List_of_diffuse_nebulae;leading "the"
+add;NGC1909;Witch Head Nebula;wikipedia:List_of_diffuse_nebulae;IC 2118 is folded into NGC 1909 in OpenNGC
+remove;NGC1977;the Running Man Nebula;wikipedia:Sh_2-279;leading "the"
+add;NGC1977;Running Man Nebula;wikipedia:Sh_2-279;
+remove;NGC1982;Mairan's Nebula;wikipedia:List_of_Messier_objects;
+add;NGC1982;De Mairan's Nebula;wikipedia:List_of_Messier_objects;
+remove;NGC2632;Beehive;wikipedia:List_of_Messier_objects;replaced by the full name
+primary;NGC2632;Beehive Cluster;wikipedia:List_of_Messier_objects;
+add;NGC2632;Praesepe;wikipedia:List_of_Messier_objects;
+remove;NGC3372;eta Car Nebula;wikipedia:Caldwell_catalogue;abbreviated in OpenNGC
+add;NGC3372;Eta Carinae Nebula;wikipedia:Caldwell_catalogue;
+remove;NGC4755;kappa Crucis Cluster;openngc;abbreviated in OpenNGC
+primary;NGC4755;Jewel Box;wikipedia:Caldwell_catalogue;
+add;NGC4755;Kappa Crucis Cluster;openngc;the OpenNGC name written out
+remove;NGC6087;S Nor Cluster;wikipedia:Caldwell_catalogue;abbreviated in OpenNGC
+add;NGC6087;S Normae Cluster;wikipedia:Caldwell_catalogue;
+remove;NGC6357;the War and Peace Nebula;wikipedia:NGC_6357;leading "the"
+add;NGC6357;War and Peace Nebula;wikipedia:NGC_6357;
+add;NGC6357;Lobster Nebula;wikipedia:NGC_6357;
+remove;NGC6618;omega Nebula;wikipedia:List_of_Messier_objects;capitalisation
+primary;NGC6618;Omega Nebula;wikipedia:List_of_Messier_objects;
+add;NGC6618;Horseshoe Nebula;wikipedia:List_of_Messier_objects;
+primary;NGC1976;Orion Nebula;wikipedia:List_of_Messier_objects;
+primary;NGC2070;Tarantula Nebula;wikipedia:Caldwell_catalogue;
+primary;NGC0253;Sculptor Galaxy;wikipedia:Caldwell_catalogue;
+primary;NGC0650;Little Dumbbell Nebula;wikipedia:List_of_Messier_objects;
+primary;NGC6705;Wild Duck Cluster;wikipedia:List_of_Messier_objects;
+primary;NGC4486;Virgo A;wikipedia:List_of_Messier_objects;
+primary;NGC6205;Great Hercules Cluster;wikipedia:List_of_Messier_objects;
+primary;NGC2261;Hubble's Variable Nebula;wikipedia:Caldwell_catalogue;
+primary;NGC6188;Firebird Nebula;wikipedia:NGC_6188;
+remove;NGC3561;the Guitar;openngc;leading "the"
+add;NGC3561;Guitar;openngc;
+primary;NGC3561;Ambartsumian's Knot;wikipedia:List_of_galaxies;
+add;NGC6121;Spider Globular Cluster;wikipedia:List_of_Messier_objects;
+add;NGC5904;Rose Cluster;wikipedia:List_of_Messier_objects;
+add;NGC7078;Great Pegasus Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6613;Black Swan Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6531;Webb's Cross Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6656;Great Sagittarius Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6913;Cooling Tower Cluster;wikipedia:List_of_Messier_objects;
+add;NGC7099;Jellyfish Cluster;wikipedia:List_of_Messier_objects;
+add;NGC1039;Spiral Cluster;wikipedia:List_of_Messier_objects;
+add;NGC2168;Shoe-Buckle Cluster;wikipedia:List_of_Messier_objects;
+add;NGC1960;Pinwheel Cluster;wikipedia:List_of_Messier_objects;
+add;NGC2099;Salt and Pepper Cluster;wikipedia:List_of_Messier_objects;
+add;NGC1912;Starfish Cluster;wikipedia:List_of_Messier_objects;
+add;NGC7092;Pyramid Cluster;wikipedia:List_of_Messier_objects;
+add;M040;Winnecke 4;wikipedia:List_of_Messier_objects;
+add;NGC2287;Little Beehive Cluster;wikipedia:List_of_Messier_objects;
+add;Mel022;Seven Sisters;wikipedia:List_of_Messier_objects;
+add;Mel022;Subaru;wikipedia:List_of_Messier_objects;
+add;NGC2323;Heart-Shaped Cluster;wikipedia:List_of_Messier_objects;
+add;NGC7654;Scorpion Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6809;Specter Cluster;wikipedia:List_of_Messier_objects;
+add;NGC4303;Swelling Spiral Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC6266;Flickering Globular Cluster;wikipedia:List_of_globular_clusters;
+add;NGC2682;King Cobra Cluster;wikipedia:List_of_Messier_objects;
+add;NGC2682;Golden Eye Cluster;wikipedia:List_of_Messier_objects;
+add;NGC6838;Angelfish Cluster;wikipedia:List_of_Messier_objects;
+add;NGC1068;Squid Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC1068;Cetus A;wikipedia:List_of_Messier_objects;
+add;NGC4569;Carabin Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC2447;Critter Cluster;wikipedia:List_of_Messier_objects;
+add;NGC4736;Cat's Eye Galaxy;wikipedia:Messier_94;
+add;NGC4736;Crocodile Eye Galaxy;wikipedia:Messier_94;
+add;NGC4254;St. Catherine's Wheel;wikipedia:List_of_Messier_objects;
+add;NGC4321;Mirror Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC6171;Crucifix Cluster;wikipedia:List_of_Messier_objects;
+add;NGC3992;Vacuum Cleaner Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC5866;Spindle Galaxy;wikipedia:NGC_5866;sometimes identified as M102
+add;NGC0188;Polarissima Cluster;wikipedia:Caldwell_catalogue;
+add;IC0342;Hidden Galaxy;wikipedia:Caldwell_catalogue;
+add;NGC0457;E.T. Cluster;wikipedia:Caldwell_catalogue;
+add;NGC0457;Dragonfly Cluster;wikipedia:List_of_open_clusters;
+add;NGC7662;Blue Snowball Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC0891;Silver Sliver Galaxy;wikipedia:Caldwell_catalogue;
+add;NGC4889;Coma B;wikipedia:Caldwell_catalogue;
+add;NGC2392;Clown Face Nebula;wikipedia:Caldwell_catalogue;
+add;NGC7479;Superman Galaxy;wikipedia:Caldwell_catalogue;
+add;NGC2239;Satellite Cluster;wikipedia:Caldwell_catalogue;NGC 2244 is folded into NGC 2239 in OpenNGC
+add;NGC0246;Skull Nebula;wikipedia:Caldwell_catalogue;
+add;NGC3242;Ghost of Jupiter;wikipedia:Caldwell_catalogue;
+add;NGC2362;Tau Canis Majoris Cluster;wikipedia:Caldwell_catalogue;
+add;NGC6729;R CrA Nebula;wikipedia:Caldwell_catalogue;
+add;NGC0300;Sculptor Pinwheel Galaxy;wikipedia:Caldwell_catalogue;
+add;NGC0055;String of Pearls Galaxy;wikipedia:Caldwell_catalogue;
+add;NGC3132;Southern Ring Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC6231;Baby Scorpion Cluster;wikipedia:NGC_6231;
+add;NGC6231;Northern Jewel Box;wikipedia:NGC_6231;
+add;NGC6752;Great Peacock Globular;wikipedia:Caldwell_catalogue;
+add;NGC2516;Southern Beehive Cluster;wikipedia:Caldwell_catalogue;
+add;IC1805;Heart Nebula;wikipedia:Heart_Nebula;
+add;IC1848;Soul Nebula;wikipedia:Soul_Nebula;the nebula is Westerhout 5, often called by the number of its cluster IC 1848
+add;IC1396;Elephant's Trunk Nebula;wikipedia:IC_1396;the trunk itself is IC 1396A inside this region, which OpenNGC does not list
+add;NGC0281;Pacman Nebula;wikipedia:NGC_281;
+add;NGC2359;Thor's Helmet;wikipedia:NGC_2359;
+add;NGC7380;Wizard Nebula;wikipedia:NGC_7380;
+add;IC2177;Seagull Nebula;wikipedia:IC_2177;
+add;NGC2264;Cone Nebula;wikipedia:NGC_2264;the Cone is at the south end of the Christmas Tree Cluster
+add;NGC6960;Witch's Broom Nebula;wikipedia:Veil_Nebula;
+add;NGC6979;Pickering's Triangle;wikipedia:Veil_Nebula;it has no NGC number of its own, NGC 6979 is the one used for it
+add;IC0443;Jellyfish Nebula;wikipedia:List_of_supernova_remnants;
+add;IC0410;Tadpole Nebula;wikipedia:IC_410;
+add;IC1795;Fish Head Nebula;wikipedia:Fish_Head_Nebula;
+add;IC0063;Ghost of Cassiopeia;wikipedia:Sh_2-185;
+add;NGC6334;Cat's Paw Nebula;wikipedia:List_of_diffuse_nebulae;
+add;IC4628;Prawn Nebula;wikipedia:Prawn_Nebula;
+add;NGC3576;Statue of Liberty Nebula;wikipedia:List_of_diffuse_nebulae;
+add;IC4592;Blue Horsehead Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC7822;Question Mark Nebula;wikipedia:NGC_7822;
+add;NGC2467;Skull and Crossbones Nebula;wikipedia:NGC_2467;
+add;IC0417;Spider Nebula;wikipedia:IC_417;
+add;NGC1579;Northern Trifid;wikipedia:NGC_1579;
+add;NGC3324;Gabriela Mistral Nebula;wikipedia:NGC_3324;
+add;NGC1333;Embryo Nebula;wikipedia:NGC_1333;
+add;NGC2170;Angel Nebula;wikipedia:List_of_diffuse_nebulae;
+add;IC0447;Dreyer's Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC7129;Flower Bud Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC1931;Fly Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC1491;Fossil Footprint Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC2080;Ghost Head Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC1624;Little Cocoon Nebula;wikipedia:List_of_diffuse_nebulae;
+add;NGC5457;Pinwheel Galaxy;wikipedia:List_of_galaxies;
+add;NGC3628;Hamburger Galaxy;wikipedia:List_of_galaxies;
+add;NGC4656;Hockey Stick Galaxy;wikipedia:List_of_galaxies;
+add;NGC0628;Phantom Galaxy;wikipedia:List_of_Messier_objects;
+add;NGC3556;Surfboard Galaxy;wikipedia:List_of_galaxies;
+add;NGC4622;Backward Galaxy;wikipedia:List_of_galaxies;
+add;NGC6872;Condor Galaxy;wikipedia:List_of_galaxies;
+add;NGC4414;Dusty Spiral Galaxy;wikipedia:List_of_galaxies;
+add;NGC1232;Eye of God;wikipedia:List_of_galaxies;
+add;NGC4151;Eye of Sauron;wikipedia:List_of_galaxies;
+add;NGC5907;Knife Edge Galaxy;wikipedia:List_of_galaxies;
+add;NGC7814;Little Sombrero Galaxy;wikipedia:List_of_galaxies;
+add;NGC7448;Paramecium Galaxy;wikipedia:List_of_galaxies;
+add;NGC5829;Spider Galaxy;wikipedia:List_of_galaxies;
+add;NGC1701;Trekkie Galaxy;wikipedia:List_of_galaxies;
+add;NGC2936;Porpoise Galaxy;wikipedia:List_of_galaxies;
+add;NGC2683;UFO Galaxy;wikipedia:NGC_2683;
+add;NGC2146;Dusty Hand Galaxy;wikipedia:NGC_2146;
+add;NGC1313;Topsy Turvy Galaxy;wikipedia:NGC_1313;
+add;NGC7742;Fried Egg Galaxy;wikipedia:NGC_7742;
+add;NGC6751;Glowing Eye Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC6210;Turtle Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC7027;Jewel Bug Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC2346;Butterfly Nebula;wikipedia:NGC_2346;
+add;IC3568;Lemon Slice Nebula;wikipedia:List_of_planetary_nebulae;
+add;IC4593;White-Eyed Pea Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC1501;Oyster Nebula;wikipedia:List_of_planetary_nebulae;
+add;NGC6572;Blue Racquetball;wikipedia:List_of_planetary_nebulae;
+add;NGC6572;Turquoise Orb;wikipedia:List_of_planetary_nebulae;
+add;NGC7008;Fetus Nebula;wikipedia:List_of_planetary_nebulae;
+add;IC0418;Spirograph Nebula;wikipedia:IC_418;
+add;IC5148;Spare Tyre Nebula;wikipedia:IC_5148;
+add;IC4406;Retina Nebula;wikipedia:IC_4406;
+add;NGC5189;Spiral Planetary Nebula;wikipedia:NGC_5189;
+add;NGC1360;Robin's Egg Nebula;wikipedia:NGC_1360;
+add;NGC1535;Cleopatra's Eye;wikipedia:NGC_1535;
+add;NGC6445;Box Nebula;wikipedia:NGC_6445;
+add;NGC7026;Cheeseburger Nebula;wikipedia:NGC_7026;
+add;IC4756;Graff's Cluster;wikipedia:List_of_open_clusters;
+add;NGC6281;Moth Wing Cluster;wikipedia:List_of_open_clusters;
+add;IC4665;Summer Beehive Cluster;wikipedia:List_of_open_clusters;
+add;NGC1502;Golden Harp Cluster;wikipedia:List_of_open_clusters;
+add;NGC7789;Caroline's Rose;wikipedia:NGC_7789;
+add;NGC7789;White Rose Cluster;wikipedia:List_of_open_clusters;
+add;NGC0659;Yin-Yang Cluster;wikipedia:List_of_open_clusters;
