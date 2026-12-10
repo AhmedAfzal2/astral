@@ -84,7 +84,7 @@ export default function FramingTestScreen() {
   );
   const [sensorsOn, setSensorsOn] = useState(true);
   const isFocused = useIsFocused();
-  const sensors = useRotationMatrix({ enabled: isFocused });
+  const sensors = useRotationMatrix();
   const [liveCamera, setLiveCamera] = useState<RotationMatrix | null>(null);
 
   // Redraw in step with the screen refresh, only when a new sensor sample has arrived
@@ -93,7 +93,7 @@ export default function FramingTestScreen() {
     let frameId = 0;
     let lastTimestamp = 0;
     const onFrame = () => {
-      const latest = sensors.matrix.current;
+      const latest = sensors.matrix.get();
       if (latest && latest.timestamp !== lastTimestamp) {
         lastTimestamp = latest.timestamp;
         setLiveCamera(latest);
@@ -270,9 +270,9 @@ export default function FramingTestScreen() {
             <Text className="text-red-400 text-xs font-bold">
               {!sensorsOn
                 ? "○ Sensors off"
-                : sensors.status === "ready"
+                : sensors.isAvailable
                   ? "◉ Sensors on"
-                  : `◉ Sensors ${sensors.status}`}
+                  : "◉ Sensors unavailable"}
             </Text>
           </Pressable>
           {/* Quick +/- Zoom Controls (alongside 2-finger pinch) */}
