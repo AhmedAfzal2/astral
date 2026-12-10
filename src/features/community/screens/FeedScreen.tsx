@@ -9,8 +9,8 @@ import { useDebouncedValue } from "../hooks/useDebouncedValue";
 
 function HeaderButton({ title, onPress, side }: { title: string; onPress: () => void; side: "left" | "right" }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} className={side === "left" ? "mr-6" : "ml-6"}>
-      <Text className="text-base font-semibold text-indigo-600">{title}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} className={`active:opacity-70 ${side === "left" ? "mr-6" : "ml-6"}`}>
+      <Text className="text-base font-semibold text-white">{title}</Text>
     </Pressable>
   );
 }

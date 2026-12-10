@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { TextField } from "@/features/auth/components";
 import { constellationName, searchTargets, type Target, targetCatalogueLabel, targetName } from "@/shared/targets";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { palette } from "@/shared/theme";
 
 type Props = {
   label: string;
@@ -32,11 +33,11 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
   if (value) {
     return (
       <View className="gap-1">
-        <Text className="text-sm font-medium text-zinc-700">{label}</Text>
-        <View className="flex-row items-center justify-between rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3">
+        <Text className="text-sm font-medium text-white/70">{label}</Text>
+        <View className="flex-row items-center justify-between rounded-xl border border-white/25 bg-white/10 px-4 py-3">
           <View className="flex-1">
-            <Text className="text-base font-semibold text-zinc-900">{targetName(value)}</Text>
-            <Text className="text-sm text-zinc-600">
+            <Text className="text-base font-semibold text-white">{targetName(value)}</Text>
+            <Text className="text-sm text-white/70">
               {targetCatalogueLabel(value)} · {value.type_label}
             </Text>
           </View>
@@ -49,7 +50,7 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
             accessibilityLabel={`Remove ${targetName(value)}`}
             className="py-2 pl-4"
           >
-            <Text className="text-base font-medium text-indigo-600">Change</Text>
+            <Text className="text-base font-medium text-cream">Change</Text>
           </Pressable>
         </View>
       </View>
@@ -67,19 +68,19 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
         autoCorrect={false}
         error={results.isError ? results.error.message : null}
       />
-      {results.isFetching ? <ActivityIndicator /> : null}
+      {results.isFetching ? <ActivityIndicator color={palette.white} /> : null}
       {search !== "" && settled && results.data?.length === 0 ? (
-        <Text className="text-sm text-zinc-500">No match. Check the spelling, or leave this empty.</Text>
+        <Text className="text-sm text-white/50">No match. Check the spelling, or leave this empty.</Text>
       ) : null}
       {search !== "" && query.trim() !== "" ? results.data?.map((target) => (
         <Pressable
           key={target.id}
           onPress={() => onChange(target)}
           accessibilityRole="button"
-          className="rounded-xl border border-zinc-200 px-4 py-3 active:bg-zinc-100"
+          className="rounded-xl border border-white/10 px-4 py-3 active:bg-white/10"
         >
-          <Text className="text-base text-zinc-900">{targetName(target)}</Text>
-          <Text className="text-sm text-zinc-500">
+          <Text className="text-base text-white">{targetName(target)}</Text>
+          <Text className="text-sm text-white/50">
             {targetCatalogueLabel(target)} · {target.type_label}
             {target.constellation ? ` · ${constellationName(target.constellation)}` : ""}
           </Text>

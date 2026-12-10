@@ -44,7 +44,7 @@ export function ChangePasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
+    <KeyboardAvoidingView className="flex-1 bg-char" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
       <Stack.Screen options={{ title: "Change password" }} />
       <ScrollView contentContainerClassName="gap-4 p-6 pb-12" keyboardShouldPersistTaps="handled">
         {/* Read-only, so password managers update the password of the right account. */}

@@ -6,6 +6,7 @@ import { Avatar } from "../components/Avatar";
 import { PostList } from "../components/PostList";
 import { useProfile } from "../hooks/useProfile";
 import { usePostCount } from "../posts";
+import { palette } from "@/shared/theme";
 
 /** A person's username, bio and photos. On your own page you can edit it or open settings. */
 export function ProfileScreen() {
@@ -18,15 +19,15 @@ export function ProfileScreen() {
 
   if (!profile.data) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-white p-6">
+      <View className="flex-1 justify-center gap-4 bg-char p-6">
         <Stack.Screen options={{ title: "" }} />
         {profile.isError ? (
           <>
-            <Text className="text-base text-zinc-700">{profile.error.message}</Text>
+            <Text className="text-base text-white/70">{profile.error.message}</Text>
             <Button title="Try again" onPress={() => profile.refetch()} />
           </>
         ) : (
-          <ActivityIndicator />
+          <ActivityIndicator color={palette.white} />
         )}
       </View>
     );
@@ -34,14 +35,14 @@ export function ProfileScreen() {
 
   const username = `@${profile.data.username ?? "unknown"}`;
   const header = (
-    <View className="gap-3 border-b border-zinc-200 bg-white p-4">
+    <View className="gap-3 border-b border-white/10 bg-char p-4">
       <View className="flex-row items-center gap-4">
         <Avatar path={profile.data.avatar_path} username={profile.data.username} size={72} />
-        <Text className="flex-1 text-2xl font-bold text-zinc-900">{username}</Text>
+        <Text className="flex-1 text-2xl font-bold text-white">{username}</Text>
       </View>
-      {profile.data.bio ? <Text className="text-base text-zinc-700">{profile.data.bio}</Text> : null}
+      {profile.data.bio ? <Text className="text-base text-white/70">{profile.data.bio}</Text> : null}
       {count.data !== undefined ? (
-        <Text className="text-sm text-zinc-500">{count.data === 1 ? "1 photo" : `${count.data} photos`}</Text>
+        <Text className="text-sm text-white/50">{count.data === 1 ? "1 photo" : `${count.data} photos`}</Text>
       ) : null}
       {isOwn ? (
         <View className="flex-row gap-3 pt-1">

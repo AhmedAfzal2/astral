@@ -1,8 +1,9 @@
 import { Text, TextInput, type TextInputProps, View } from "react-native";
+import { palette, withAlpha } from "@/shared/theme";
 
 export type FieldHint = { text: string; tone: "neutral" | "success" | "error" };
 
-const HINT_COLORS = { neutral: "text-zinc-500", success: "text-green-700", error: "text-red-600" } as const;
+const HINT_COLORS = { neutral: "text-white/50", success: "text-green-300", error: "text-red-300" } as const;
 
 type Props = TextInputProps & {
   label: string;
@@ -15,12 +16,13 @@ export function TextField({ label, error, hint, ...input }: Props) {
   const message: FieldHint | null = error ? { text: error, tone: "error" } : (hint ?? null);
   return (
     <View className="gap-1">
-      <Text className="text-sm font-medium text-zinc-700">{label}</Text>
+      <Text className="text-sm font-medium text-white/70">{label}</Text>
       <TextInput
-        className={`rounded-xl border px-4 py-3 text-base text-zinc-900 ${
-          message?.tone === "error" ? "border-red-500" : message?.tone === "success" ? "border-green-600" : "border-zinc-300"
+        className={`rounded-xl border px-4 py-3 text-base text-white ${
+          message?.tone === "error" ? "border-red-400" : message?.tone === "success" ? "border-green-400" : "border-white/25"
         }`}
-        placeholderTextColor="#a1a1aa"
+        placeholderTextColor={withAlpha(palette.white, 0.5)}
+        selectionColor={palette.cream}
         accessibilityLabel={label}
         {...input}
       />

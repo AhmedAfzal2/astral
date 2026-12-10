@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/shared/auth";
+import { palette } from "@/shared/theme";
 
 /**
  * Everything the community module needs (sign-in included) is set up here, so the app's root
@@ -13,6 +15,7 @@ export default function CommunityLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <StatusBar style="light" />
       <AuthProvider>
         <CommunityNavigator />
       </AuthProvider>
@@ -32,8 +35,8 @@ function CommunityNavigator() {
 
   if (state.status === "loading") {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator />
+      <View className="flex-1 items-center justify-center bg-char">
+        <ActivityIndicator color={palette.white} />
       </View>
     );
   }
@@ -46,7 +49,14 @@ function CommunityNavigator() {
         : "/community/sign-in";
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: palette.char },
+        headerTintColor: palette.white,
+        contentStyle: { backgroundColor: palette.char },
+      }}
+    >
       <Stack.Protected guard={state.status === "signedOut"} redirectTo={home}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>

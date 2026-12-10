@@ -1,8 +1,8 @@
 import { Text, View } from "react-native";
 
 const STYLES = {
-  error: { box: "border-red-200 bg-red-50", text: "text-red-700" },
-  info: { box: "border-indigo-200 bg-indigo-50", text: "text-indigo-700" },
+  error: { box: "border-red-400/40 bg-red-500/15", text: "text-red-300" },
+  info: { box: "border-white/25 bg-white/10", text: "text-cream" },
 } as const;
 
 /** A message above or below a form: an error, or information such as "we sent you a code". */

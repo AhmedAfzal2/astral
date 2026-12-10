@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text } from "react-native";
+import { palette } from "@/shared/theme";
 
 type Props = {
   title: string;
@@ -14,7 +15,7 @@ export function Button({ title, onPress, busy = false, disabled = false, variant
   if (variant === "link") {
     return (
       <Pressable onPress={onPress} disabled={inactive} accessibilityRole="button" className="items-center py-2">
-        <Text className={`text-base font-medium ${inactive ? "text-zinc-400" : "text-indigo-600"}`}>{title}</Text>
+        <Text className={`text-base font-medium ${inactive ? "text-white/40" : "text-cream"}`}>{title}</Text>
       </Pressable>
     );
   }
@@ -24,9 +25,9 @@ export function Button({ title, onPress, busy = false, disabled = false, variant
       disabled={inactive}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy }}
-      className={`items-center rounded-xl py-4 ${inactive ? "bg-indigo-300" : "bg-indigo-600"}`}
+      className={`items-center rounded-xl py-4 ${inactive ? "bg-cream/40" : "bg-cream"}`}
     >
-      {busy ? <ActivityIndicator color="white" /> : <Text className="text-base font-semibold text-white">{title}</Text>}
+      {busy ? <ActivityIndicator color={palette.ink} /> : <Text className="text-base font-semibold text-ink">{title}</Text>}
     </Pressable>
   );
 }

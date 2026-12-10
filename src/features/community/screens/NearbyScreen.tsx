@@ -17,7 +17,7 @@ const MODES: { mode: Mode; title: string }[] = [
 
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
   return (
-    <View className="flex-row rounded-full bg-black/60 p-1" accessibilityRole="tablist">
+    <View className="flex-row rounded-full bg-char/80 p-1" accessibilityRole="tablist">
       {MODES.map((option) => {
         const active = option.mode === mode;
         return (
@@ -26,9 +26,9 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
             onPress={() => onChange(option.mode)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            className={`rounded-full px-4 py-1.5 ${active ? "bg-white" : ""}`}
+            className={`rounded-full px-4 py-1.5 ${active ? "bg-cream" : ""}`}
           >
-            <Text className={`text-sm font-semibold ${active ? "text-zinc-900" : "text-white"}`}>{option.title}</Text>
+            <Text className={`text-sm font-semibold ${active ? "text-ink" : "text-white"}`}>{option.title}</Text>
           </Pressable>
         );
       })}
@@ -39,22 +39,22 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 function PersonCard({ person, onClose }: { person: NearbyPerson; onClose: () => void }) {
   const { distance } = offsetKm(SAMPLE_CENTER, person);
   return (
-    <View className="gap-3 rounded-2xl bg-white p-4 shadow-lg">
+    <View className="gap-3 rounded-2xl bg-char p-4 shadow-lg">
       <View className="flex-row items-center gap-3">
         <Avatar path={person.avatar_path} username={person.username} size={48} />
         <View className="flex-1">
-          <Text className="text-base font-semibold text-zinc-900">{person.username}</Text>
-          <Text className="text-sm text-zinc-500">
+          <Text className="text-base font-semibold text-white">{person.username}</Text>
+          <Text className="text-sm text-white/50">
             About {Math.round(distance)} km away · {person.postCount} photos
           </Text>
         </View>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
-          <Text className="text-lg text-zinc-400">✕</Text>
+          <Text className="text-lg text-white/40">✕</Text>
         </Pressable>
       </View>
       <View className="flex-row flex-wrap gap-1.5">
         {person.targets.map((target) => (
-          <Text key={target} className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+          <Text key={target} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white">
             {target}
           </Text>
         ))}
@@ -85,13 +85,13 @@ export function NearbyScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#0b1020]">
+    <View className="flex-1 bg-char">
       <Stack.Screen options={{ title: "Nearby" }} />
       {mode === "map" ? <NearbyMap {...viewProps} /> : <NearbyGraph {...viewProps} />}
 
       <View className="absolute left-0 right-0 top-3 items-center gap-2" pointerEvents="box-none">
         <ModeSwitch mode={mode} onChange={setMode} />
-        <Text className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-amber-950">
+        <Text className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">
           Preview with sample people
         </Text>
       </View>

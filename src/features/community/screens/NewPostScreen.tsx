@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from "
 import { Button, FormMessage, TextField } from "@/features/auth/components";
 import { useAuth } from "@/shared/auth";
 import type { Target } from "@/shared/targets";
+import { palette, withAlpha } from "@/shared/theme";
 import { TargetPicker } from "../components/TargetPicker";
 import {
   EMPTY_POST_FORM,
@@ -21,6 +22,12 @@ import {
   validatePostForm,
 } from "../posts";
 
+const SWITCH_COLORS = {
+  trackColor: { false: withAlpha("#FFFFFF", 0.2), true: palette.tide },
+  thumbColor: palette.cream,
+  ios_backgroundColor: withAlpha("#FFFFFF", 0.2),
+};
+
 type Photo = { uri: string; width: number; height: number };
 type SharedLocation =
   | { status: "off" }
@@ -29,7 +36,7 @@ type SharedLocation =
   | { status: "error"; message: string };
 
 function SectionTitle({ children }: { children: string }) {
-  return <Text className="pt-4 text-lg font-semibold text-zinc-900">{children}</Text>;
+  return <Text className="pt-4 text-lg font-semibold text-white">{children}</Text>;
 }
 
 export function NewPostScreen() {
@@ -137,19 +144,19 @@ export function NewPostScreen() {
   const busy = preparing || createPost.isPending;
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
+    <KeyboardAvoidingView className="flex-1 bg-char" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
       <Stack.Screen options={{ title: "New post" }} />
       <ScrollView contentContainerClassName="gap-4 p-6 pb-12" keyboardShouldPersistTaps="handled">
         {photo ? (
           <Image
             source={{ uri: photo.uri }}
-            style={{ width: "100%", aspectRatio: photo.width / photo.height, borderRadius: 12, backgroundColor: "#09090b" }}
+            style={{ width: "100%", aspectRatio: photo.width / photo.height, borderRadius: 12, backgroundColor: palette.ink }}
             contentFit="contain"
             accessibilityLabel="The chosen photo"
           />
         ) : (
-          <View className="items-center justify-center rounded-xl border border-dashed border-zinc-300 py-12">
-            <Text className="text-base text-zinc-500">No photo chosen yet</Text>
+          <View className="items-center justify-center rounded-xl border border-dashed border-white/25 py-12">
+            <Text className="text-base text-white/50">No photo chosen yet</Text>
           </View>
         )}
         <View className="flex-row gap-3">
@@ -165,12 +172,18 @@ export function NewPostScreen() {
         <TargetPicker label="Target (optional)" value={target} onChange={setTarget} />
         <View className="flex-row items-center justify-between gap-4">
           <View className="flex-1">
-            <Text className="text-base text-zinc-700">Find what&apos;s in this photo</Text>
-            <Text className="text-sm text-zinc-500">
+            <Text className="text-base text-white/70">Find what&apos;s in this photo</Text>
+            <Text className="text-sm text-white/50">
               Sends your photo privately to Astrometry.net to work out where in the sky it is.
             </Text>
           </View>
-          <Switch value={solve} onValueChange={setSolve} disabled={busy} accessibilityLabel="Find what's in this photo" />
+          <Switch
+            value={solve}
+            onValueChange={setSolve}
+            disabled={busy}
+            accessibilityLabel="Find what's in this photo"
+            {...SWITCH_COLORS}
+          />
         </View>
         <TextField label="Caption (optional)" {...field("caption")} multiline maxLength={MAX_CAPTION_LENGTH} />
 
@@ -192,20 +205,21 @@ export function NewPostScreen() {
 
         <SectionTitle>Where?</SectionTitle>
         <View className="flex-row items-center justify-between gap-4">
-          <Text className="flex-1 text-base text-zinc-700">Add my rough location (within about 11 km)</Text>
+          <Text className="flex-1 text-base text-white/70">Add my rough location (within about 11 km)</Text>
           <Switch
             value={location.status === "on" || location.status === "locating"}
             onValueChange={toggleLocation}
             disabled={busy}
             accessibilityLabel="Add my rough location"
+            {...SWITCH_COLORS}
           />
         </View>
         {location.status === "on" ? (
-          <Text className="text-sm text-zinc-500">Will show as near {formatLocation(location.latitude, location.longitude)}</Text>
+          <Text className="text-sm text-white/50">Will show as near {formatLocation(location.latitude, location.longitude)}</Text>
         ) : location.status === "locating" ? (
-          <Text className="text-sm text-zinc-500">Finding your location…</Text>
+          <Text className="text-sm text-white/50">Finding your location…</Text>
         ) : location.status === "error" ? (
-          <Text className="text-sm text-red-600">{location.message}</Text>
+          <Text className="text-sm text-red-300">{location.message}</Text>
         ) : null}
 
         <FormMessage message={message} />

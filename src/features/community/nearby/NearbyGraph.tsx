@@ -1,6 +1,7 @@
 import { Canvas, Circle, DashPathEffect, Line, vec } from "@shopify/react-native-skia";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { palette, withAlpha } from "@/shared/theme";
 import { Avatar } from "../components/Avatar";
 import { type NearbyPerson, offsetKm, sharedTargetLinks } from "./sampleNearby";
 
@@ -47,7 +48,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
 
   return (
     <Pressable
-      className="flex-1 bg-[#0b1020]"
+      className="flex-1 bg-char"
       onPress={() => onSelect(null)}
       onLayout={(event) => setSize(event.nativeEvent.layout)}
       accessible={false}
@@ -56,7 +57,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
         <>
           <Canvas style={{ flex: 1 }}>
             {RINGS_KM.map((km) => (
-              <Circle key={km} cx={layout.cx} cy={layout.cy} r={layout.radiusFor(km)} style="stroke" strokeWidth={1} color="rgba(255,255,255,0.15)">
+              <Circle key={km} cx={layout.cx} cy={layout.cy} r={layout.radiusFor(km)} style="stroke" strokeWidth={1} color={withAlpha("#FFFFFF", 0.15)}>
                 <DashPathEffect intervals={[4, 6]} />
               </Circle>
             ))}
@@ -69,7 +70,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
                   p1={vec(layout.cx, layout.cy)}
                   p2={vec(point.x, point.y)}
                   strokeWidth={1}
-                  color={active ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.06)"}
+                  color={withAlpha("#FFFFFF", active ? 0.25 : 0.06)}
                 />
               );
             })}
@@ -83,7 +84,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
                   p1={vec(pa.x, pa.y)}
                   p2={vec(pb.x, pb.y)}
                   strokeWidth={1 + shared.length}
-                  color={active ? "rgba(252,211,77,0.7)" : "rgba(252,211,77,0.12)"}
+                  color={withAlpha(palette.cream, active ? 0.7 : 0.12)}
                 />
               );
             })}
@@ -100,7 +101,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
           ))}
 
           <View
-            className="absolute rounded-full bg-indigo-400 p-0.5"
+            className="absolute rounded-full bg-tide p-0.5"
             style={{ left: layout.cx - ME_AVATAR / 2 - 2, top: layout.cy - ME_AVATAR / 2 - 2 }}
             accessibilityLabel="You"
           >
@@ -120,7 +121,7 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
                 className="absolute items-center"
                 style={{ left: point.x - 50, top: point.y - AVATAR / 2 - 2, width: 100 }}
               >
-                <View className={`rounded-full p-0.5 ${selected ? "bg-amber-300" : "bg-white/80"}`}>
+                <View className={`rounded-full p-0.5 ${selected ? "bg-cream" : "bg-white/80"}`}>
                   <Avatar path={person.avatar_path} username={person.username} size={AVATAR} />
                 </View>
                 <Text className="mt-0.5 text-[11px] font-medium text-white" numberOfLines={1}>
