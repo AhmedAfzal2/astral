@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "astral-weather-api"
+version = "0.1.0"
+description = "Astral's weather API: live forecasts + cloud model + exact astronomy -> one night's outlook."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Sibling packages, installed from the local folders via requirements-dev.txt:
+    # logger (HTTP client, provider URLs/variables), dataset (converters, feature builder),
+    # model (trained cloud model loader).
+    "astral-weather-logger",
+    "astral-weather-dataset",
+    "astral-weather-model",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "astronomy-engine>=2.1.19",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/weather_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -12,7 +12,6 @@ import { HeaderGreeting } from "./components/HeaderGreeting";
 import { HourDetail } from "./components/HourDetail";
 import { HourGraph } from "./components/HourGraph";
 import { NightPicker } from "./components/NightPicker";
-import { NightTimeline } from "./components/NightTimeline";
 import { Prediction } from "./components/Prediction";
 import { WhyPanel } from "./components/WhyPanel";
 import { VERDICT_STYLE } from "./forecastView";
@@ -31,7 +30,13 @@ export type TonightViewProps = {
  * Weather tab layout. Only shows what it's given (no loading or GPS inside),
  * so the same view runs with live data or with sample data in the dev preview.
  */
-export function TonightView({ place, now, nights, forecasts, skyDate }: TonightViewProps) {
+export function TonightView({
+  place,
+  now,
+  nights,
+  forecasts,
+  skyDate,
+}: TonightViewProps) {
   const [selectedNight, setSelectedNight] = useState(0);
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
 
@@ -48,7 +53,10 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
   return (
     <View className="flex-1 bg-char">
       <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-10">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-10"
+      >
         <SkyHeader
           latitude={place.latitude}
           longitude={place.longitude}
@@ -56,8 +64,17 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
           height={370}
           date={skyDate}
         >
-          <HeaderGreeting place={place} now={now} />
-          <Prediction forecast={forecast} loading={waiting} message={current?.error?.message ?? null} />
+          <HeaderGreeting
+            place={place}
+            now={now}
+            onRefresh={current?.refetch}
+            refreshing={current?.isRefreshing}
+          />
+          <Prediction
+            forecast={forecast}
+            loading={waiting}
+            message={current?.error?.message ?? null}
+          />
         </SkyHeader>
 
         <View className="-mt-7 gap-3 rounded-t-[28px] bg-char px-4 pt-4">
@@ -65,7 +82,9 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
             nights={nights}
             selected={selectedNight}
             onSelect={selectNight}
-            dotColors={forecasts.map((f) => (f.data ? VERDICT_STYLE[f.data.summary.verdict].color : undefined))}
+            dotColors={forecasts.map((f) =>
+              f.data ? VERDICT_STYLE[f.data.summary.verdict].color : undefined,
+            )}
           />
 
           {forecast && (
@@ -82,8 +101,18 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
                     % chance of usable sky
                   </AppText>
                 </View>
-                <HourGraph forecast={forecast} selected={selectedHour} onSelect={setSelectedHour} />
-                {hour && <HourDetail hour={hour} />}
+                <HourGraph
+                  forecast={forecast}
+                  selected={selectedHour}
+                  onSelect={setSelectedHour}
+                />
+                {hour && (
+                  <HourDetail
+                    forecast={forecast}
+                    hour={hour}
+                    onClose={() => setSelectedHour(null)}
+                  />
+                )}
                 <WhyPanel forecast={forecast} />
               </Card>
 
@@ -98,8 +127,6 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
                   Target picking arrives in step 4.
                 </AppText>
               </Card>
-
-              <NightTimeline forecast={forecast} />
             </>
           )}
 
@@ -109,7 +136,6 @@ export function TonightView({ place, now, nights, forecasts, skyDate }: TonightV
               refreshing={current.isRefreshing}
               error={current.error}
               now={now.getTime()}
-              onRetry={current.refetch}
             />
           )}
         </View>

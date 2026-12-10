@@ -67,10 +67,12 @@ export function factorRows(f: Forecast): FactorRow[] {
   const hours = focusHours(f);
   const values: { key: FactorRow["key"]; value: number | null }[] = [
     { key: "clouds", value: mean(hours.map((h) => h.p_usable)) },
-    ...(["moon", "transparency", "seeing", "dew", "darkness"] as const).map((key) => ({
-      key,
-      value: mean(hours.map((h) => h.factors[key])),
-    })),
+    ...(["moon", "transparency", "seeing", "dew", "darkness"] as const).map(
+      (key) => ({
+        key,
+        value: mean(hours.map((h) => h.factors[key])),
+      }),
+    ),
   ];
   const rows: FactorRow[] = values.map((r) => ({
     ...r,
@@ -81,16 +83,19 @@ export function factorRows(f: Forecast): FactorRow[] {
 
   const worst = rows
     .filter((r) => r.value != null)
-    .reduce<FactorRow | null>((w, r) => (w == null || r.value! < w.value! ? r : w), null);
+    .reduce<FactorRow | null>(
+      (w, r) => (w == null || r.value! < w.value! ? r : w),
+      null,
+    );
   if (worst && worst.value! < 0.85) worst.isMainLimit = true;
   return rows;
 }
 
 /** How much the weather models agree, as a plain word. */
-export function confidence(f: Forecast): { word: "high" | "medium" | "low" | "unknown"; spread: number | null } {
+export function confidence(f: Forecast): "high" | "medium" | "low" | "unknown" {
   const spread = mean(focusHours(f).map((h) => h.inputs.models_disagree_pct));
-  if (spread == null) return { word: "unknown", spread };
-  return { word: spread < 15 ? "high" : spread < 30 ? "medium" : "low", spread };
+  if (spread == null) return "unknown";
+  return spread < 15 ? "high" : spread < 30 ? "medium" : "low";
 }
 
 /** First specific reason the API gave for the focus hours, e.g. "Moon 68% lit, 35° up". */
@@ -98,20 +103,27 @@ export function limitingText(f: Forecast): string | null {
   return focusHours(f).find((h) => h.limiting_text)?.limiting_text ?? null;
 }
 
-export type TimelineItem = { time: string; label: string; icon: "sun" | "dark" | "best" | "moon" | "moonset" | "dawn" | "sunrise" };
+export type TimelineItem = {
+  time: string;
+  label: string;
+  icon: "sunset" | "dark" | "moonrise" | "moonset" | "dawn" | "sunrise";
+};
 
 /** Night events in time order, only those that happen during this night. */
 export function timeline(f: Forecast): TimelineItem[] {
   const e = f.events;
-  const w = f.summary.best_window;
   const items: (TimelineItem | null)[] = [
-    e.sunset ? { time: e.sunset, label: "Sunset", icon: "sun" } : null,
-    e.dark_start ? { time: e.dark_start, label: "Dark sky starts", icon: "dark" } : null,
-    w ? { time: w.start, label: "Best window starts", icon: "best" } : null,
-    w ? { time: w.end, label: "Best window ends", icon: "best" } : null,
-    e.moonrise ? { time: e.moonrise, label: "Moonrise", icon: "moon" } : null,
+    e.sunset ? { time: e.sunset, label: "Sunset", icon: "sunset" } : null,
+    e.dark_start
+      ? { time: e.dark_start, label: "Dark sky starts", icon: "dark" }
+      : null,
+    e.moonrise
+      ? { time: e.moonrise, label: "Moonrise", icon: "moonrise" }
+      : null,
     e.moonset ? { time: e.moonset, label: "Moonset", icon: "moonset" } : null,
-    e.dark_end ? { time: e.dark_end, label: "Dark sky ends", icon: "dawn" } : null,
+    e.dark_end
+      ? { time: e.dark_end, label: "Dark sky ends", icon: "dawn" }
+      : null,
     e.sunrise ? { time: e.sunrise, label: "Sunrise", icon: "sunrise" } : null,
   ];
   const start = e.sunset ? Date.parse(e.sunset) : -Infinity;
@@ -123,4 +135,19 @@ export function timeline(f: Forecast): TimelineItem[] {
       return t >= start && t <= end;
     })
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+}
+
+/** Night events (sunset, Moon, darkness...) that happen during the hour starting at `hourIso`. */
+export function eventsInHour(f: Forecast, hourIso: string): TimelineItem[] {
+  const t0 = Date.parse(hourIso);
+  return timeline(f).filter((e) => {
+    const t = Date.parse(e.time);
+    return t >= t0 && t < t0 + 3_600_000;
+  });
+}
+
+/** Aerosol optical depth as a plain word (0.1 is very clean air, 0.5+ is hazy or dusty). */
+export function hazeWord(aod: number | null): string | null {
+  if (aod == null) return null;
+  return aod < 0.15 ? "Low" : aod < 0.4 ? "Moderate" : "High";
 }

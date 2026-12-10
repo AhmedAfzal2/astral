@@ -1,46 +1,97 @@
-import { View } from "react-native";
+import { X } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
+import { palette, withAlpha } from "@/shared/theme";
 import { AppText } from "@/shared/ui";
 
-import type { Hour } from "../../api/types";
+import type { Forecast, Hour } from "../../api/types";
+import { eventsInHour, hazeWord } from "../forecastView";
 import { clock, pct } from "../format";
+import { EVENT_ICONS } from "./eventIcons";
 
-const num = (x: number | null, unit: string, digits = 0) => (x == null ? "–" : `${x.toFixed(digits)}${unit}`);
+type Props = { forecast: Forecast; hour: Hour; onClose: () => void };
 
-/** The raw numbers behind one hour, for users who want to judge for themselves. */
-export function HourDetail({ hour }: { hour: Hour }) {
+/** The few numbers that matter for one hour, plus any night events in it. Closable. */
+export function HourDetail({ forecast, hour, onClose }: Props) {
   const i = hour.inputs;
-  const models = Object.entries(i.cloud_cover_by_model)
-    .filter(([, v]) => v != null)
-    .map(([k, v]) => `${k} ${Math.round(v!)}%`)
-    .join(" · ");
-  const rows: [string, string][] = [
-    ["Sky", `clear ${pct(hour.sky.clear)} · thin high ${pct(hour.sky.thin_high)} · blocked ${pct(hour.sky.blocked)}`],
-    ["Cloud by height", `low ${num(i.cloud_cover_low, "%")} · mid ${num(i.cloud_cover_mid, "%")} · high ${num(i.cloud_cover_high, "%")}`],
-    ["Each weather model", models || "–"],
-    ["Models disagree by", num(i.models_disagree_pct, "%")],
-    ["Sky quality if clear", hour.quality == null ? "not rated (not dark)" : `${Math.round(hour.quality)}/100`],
-    ["Humidity · dew point", `${num(i.relative_humidity, "%")} · ${num(i.dew_point_c, "°C", 1)} (air ${num(i.temperature_c, "°C", 1)})`],
-    ["Wind", num(i.wind_kmh, " km/h")],
-    ["Seeing", num(i.seeing_arcsec, "″", 1)],
-    ["Haze (aerosol) · dust", `${num(i.aerosol_optical_depth, "", 2)} · ${num(i.dust_ugm3, " µg/m³")}`],
-    ["Moon", `${Math.round(hour.moon_alt_deg)}° up, ${pct(hour.moon_illumination)} lit`],
+  const events = eventsInHour(forecast, hour.time);
+  const rows: [string, string | null][] = [
+    [
+      "Sky",
+      `clear ${pct(hour.sky.clear)} · thin high cloud ${pct(hour.sky.thin_high)} · cloudy ${pct(hour.sky.blocked)}`,
+    ],
+    // 0..100 score for how good the sky itself is (Moon, haze, steadiness, dew), as if
+    // there were no clouds. Only given for fully dark hours.
+    [
+      "Sky quality (if clouds clear)",
+      hour.quality == null ? null : `${Math.round(hour.quality)}/100`,
+    ],
+    [
+      "Humidity",
+      i.relative_humidity == null
+        ? null
+        : `${Math.round(i.relative_humidity)}%`,
+    ],
+    ["Wind", i.wind_kmh == null ? null : `${Math.round(i.wind_kmh)} km/h`],
+    ["Haze", hazeWord(i.aerosol_optical_depth)],
+    [
+      "Moon",
+      hour.moon_alt_deg > 0
+        ? `${Math.round(hour.moon_alt_deg)}° up, ${pct(hour.moon_illumination)} lit`
+        : "Below the horizon",
+    ],
   ];
+
   return (
-    <View className="mt-3 rounded-2xl bg-char p-3">
-      <AppText variant="title" className="mb-1 text-sm">
-        {clock(hour.time)}
-      </AppText>
-      {rows.map(([k, v]) => (
-        <View key={k} className="flex-row justify-between gap-3 py-0.5">
-          <AppText variant="caption" tone="faint">
-            {k}
-          </AppText>
-          <AppText variant="caption" tone="muted" className="flex-shrink text-right">
-            {v}
-          </AppText>
-        </View>
-      ))}
-    </View>
+    <Animated.View
+      entering={FadeIn.duration(150)}
+      className="mt-3 rounded-2xl bg-char p-3"
+    >
+      <View className="mb-1 flex-row items-center justify-between">
+        <AppText variant="title" className="text-sm">
+          {clock(hour.time)}
+        </AppText>
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close hour details"
+          hitSlop={12}
+          className="h-7 w-7 items-center justify-center rounded-full active:opacity-60"
+          style={{ backgroundColor: withAlpha(palette.cream, 0.08) }}
+        >
+          <X size={14} color={palette.cream} />
+        </Pressable>
+      </View>
+
+      {events.map((e) => {
+        const Icon = EVENT_ICONS[e.icon];
+        return (
+          <View key={e.label} className="flex-row items-center gap-2 py-0.5">
+            <Icon size={13} color={palette.cream} />
+            <AppText variant="caption">
+              {e.label} at {clock(e.time)}
+            </AppText>
+          </View>
+        );
+      })}
+
+      {rows
+        .filter((r): r is [string, string] => r[1] != null)
+        .map(([k, v]) => (
+          <View key={k} className="flex-row justify-between gap-3 py-0.5">
+            <AppText variant="caption" tone="faint">
+              {k}
+            </AppText>
+            <AppText
+              variant="caption"
+              tone="muted"
+              className="flex-shrink text-right"
+            >
+              {v}
+            </AppText>
+          </View>
+        ))}
+    </Animated.View>
   );
 }
