@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { Stack, useNavigation } from "expo-router";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Stack } from "expo-router";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/shared/auth";
 
@@ -9,11 +9,6 @@ import { AuthProvider, useAuth } from "@/shared/auth";
  * layout stays untouched until the modules are combined.
  */
 export default function CommunityLayout() {
-  const navigation = useNavigation();
-  // This module draws its own headers; hide the app-level one for the /community section.
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: false });
-  }, [navigation]);
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
 
   return (
