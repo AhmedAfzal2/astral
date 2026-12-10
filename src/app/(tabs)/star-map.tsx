@@ -1,3 +1,5 @@
+// Moved unchanged from src/app/index.tsx (Ahmed's star map) so it has its own tab.
+// Ahmed owns this screen: it can later move into src/features/framing/ with a thin route here.
 import {
   Canvas,
   Line,
