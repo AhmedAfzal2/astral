@@ -11,7 +11,7 @@ import {
   type AstroTime,
 } from "astronomy-engine";
 import { SENSOR_CONFIG } from "../config";
-import type { EnuVector, EquatorialCoordinates, ObserverLocation, Vec3 } from "../types";
+import type { EnuVector, EquatorialCoordinates, ObserverLocation } from "../types";
 import { DEG, RAD, wrap360 } from "./angles";
 
 /** Small step used to carry the screen-up direction through the refraction correction. */
@@ -130,34 +130,6 @@ export function horizontalToEquatorial(
     dec,
     positionAngle: wrap360(Math.atan2(upEast, upNorth) * RAD),
   };
-}
-
-/** The observer's horizon axes as J2000 unit vectors (x toward RA 0h, z toward the north pole). */
-export type HorizonFrame = {
-  /** Straight up. */
-  zenith: Vec3;
-  /** The north point on the horizon (true north). */
-  north: Vec3;
-  /** The east point on the horizon. */
-  east: Vec3;
-};
-
-/**
- * The horizon axes in J2000, from the same transform as RA/Dec, so azimuth/altitude derived
- * from it match the pointing output exactly. The sky turns about 0.004° per second.
- */
-export function horizonFrame(observer: ObserverLocation, date: Date): HorizonFrame {
-  const time = MakeTime(date);
-  const rotation = Rotation_HOR_EQJ(
-    time,
-    new Observer(observer.latitude, observer.longitude, observer.height),
-  );
-  const axis = (x: number, y: number, z: number): Vec3 => {
-    const v = RotateVector(rotation, new Vector(x, y, z, time));
-    return { x: v.x, y: v.y, z: v.z };
-  };
-  // Astronomy Engine's horizontal frame is x = north, y = west, z = zenith.
-  return { zenith: axis(0, 0, 1), north: axis(1, 0, 0), east: axis(0, -1, 0) };
 }
 
 /**

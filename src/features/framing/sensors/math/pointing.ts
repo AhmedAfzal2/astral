@@ -4,7 +4,6 @@ import type {
   HorizontalPointing,
   ObserverLocation,
   RotationMatrix,
-  SkyPointing,
 } from "../types";
 import { horizontalToEquatorial } from "./equatorial";
 import {
@@ -77,17 +76,5 @@ export function computeEquatorialPointing(
   return {
     ...horizontalToEquatorial(boresight, screenUp, observer, date),
     timestamp: date.getTime(),
-  };
-}
-
-export function computeSkyPointing(
-  attitude: DeviceAttitude,
-  declinationDeg: number,
-  observer: ObserverLocation,
-  date: Date,
-): SkyPointing {
-  return {
-    ...computeHorizontalPointing(attitude, declinationDeg, date),
-    ...computeEquatorialPointing(attitude, declinationDeg, observer, date),
   };
 }
