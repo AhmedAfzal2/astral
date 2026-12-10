@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import "../../global.css";
 
 import { loadStarCatalog } from "@/features/framing/starReader";
+import { QueryProvider } from "@/shared/query/QueryProvider";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -15,9 +16,11 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <QueryProvider>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </QueryProvider>
     </GestureHandlerRootView>
   );
 }

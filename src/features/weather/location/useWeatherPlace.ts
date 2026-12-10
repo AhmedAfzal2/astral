@@ -7,50 +7,83 @@ export type WeatherPlace = {
   latitude: number;
   longitude: number;
   elevation: number;
-  /** Town or area name when the phone can look it up, otherwise null. */
+  /** Area and town, e.g. "F-7, Islamabad", when the phone can look it up; otherwise null. */
   name: string | null;
-  /** "default" means the phone gave no location and the fallback is shown. */
-  source: "gps" | "default";
+  /** GPS accuracy in metres (smaller is better), null if unknown. */
+  accuracyM: number | null;
+  /**
+   * "locating": still waiting for the phone (fallback shown meanwhile).
+   * "gps": a real position. "default": no position available, fallback in use.
+   */
+  status: "locating" | "gps" | "default";
 };
 
-const FALLBACK: WeatherPlace = { ...WEATHER_CONFIG.fallbackPlace, source: "default" };
+const FALLBACK = {
+  latitude: WEATHER_CONFIG.fallbackPlace.latitude,
+  longitude: WEATHER_CONFIG.fallbackPlace.longitude,
+  elevation: WEATHER_CONFIG.fallbackPlace.elevation,
+  name: WEATHER_CONFIG.fallbackPlace.name,
+  accuracyM: null,
+};
 
-async function placeName(lat: number, lon: number): Promise<string | null> {
+function joinName(a?: string | null, b?: string | null): string | null {
+  const parts = [a, b].filter((p): p is string => !!p && p.trim().length > 0);
+  const unique = parts.filter((p, i) => parts.indexOf(p) === i);
+  return unique.length ? unique.join(", ") : null;
+}
+
+async function placeName(latitude: number, longitude: number): Promise<string | null> {
   try {
-    const [hit] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
-    return hit?.city ?? hit?.subregion ?? hit?.region ?? null;
+    const [hit] = await Location.reverseGeocodeAsync({ latitude, longitude });
+    if (!hit) return null;
+    // Most specific area first (sector / neighbourhood), then the town.
+    return joinName(hit.district ?? hit.subregion, hit.city ?? hit.region);
   } catch {
-    return null; // offline or not supported: coordinates still work
+    return null; // offline or not supported: the coordinates are still shown
   }
 }
 
 /**
- * The place the weather screen is about. Never blocks the UI:
- * shows the fallback immediately, then the phone's last known position,
- * then a fresh fix. Weather only needs a rough position (a few km is fine).
+ * The place the weather screen is about, as precise as the phone allows.
+ * Never blocks the UI: the fallback is shown at once, then the phone's last known
+ * position, then a fresh high-accuracy fix.
  */
 export function useWeatherPlace(): WeatherPlace {
-  const [place, setPlace] = useState<WeatherPlace>(FALLBACK);
+  const [place, setPlace] = useState<WeatherPlace>({ ...FALLBACK, status: "locating" });
 
   useEffect(() => {
     let cancelled = false;
 
     const apply = async (loc: Location.LocationObject | null) => {
       if (!loc || cancelled) return;
-      const { latitude, longitude, altitude } = loc.coords;
-      const base = { latitude, longitude, elevation: altitude ?? 0, source: "gps" as const };
-      setPlace((p) => ({ ...base, name: p.source === "gps" ? p.name : null }));
+      const { latitude, longitude, altitude, accuracy } = loc.coords;
+      const base = {
+        latitude,
+        longitude,
+        elevation: altitude ?? 0,
+        accuracyM: accuracy ?? null,
+        status: "gps" as const,
+      };
+      // Show the new position straight away; keep the old name until the new one is known.
+      setPlace((p) => ({ ...base, name: p.status === "gps" ? p.name : null }));
       const name = await placeName(latitude, longitude);
-      if (!cancelled) setPlace({ ...base, name });
+      if (!cancelled && name) setPlace((p) => ({ ...p, name }));
     };
 
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (cancelled || status !== "granted") return;
-      await apply(await Location.getLastKnownPositionAsync().catch(() => null));
-      await apply(
-        await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }).catch(() => null),
-      );
+      if (cancelled) return;
+      if (status !== "granted") {
+        setPlace({ ...FALLBACK, status: "default" });
+        return;
+      }
+      const last = await Location.getLastKnownPositionAsync().catch(() => null);
+      await apply(last);
+      const fresh = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      }).catch(() => null);
+      await apply(fresh);
+      if (!cancelled && !last && !fresh) setPlace({ ...FALLBACK, status: "default" });
     })();
 
     return () => {
