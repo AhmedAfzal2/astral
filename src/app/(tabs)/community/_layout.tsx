@@ -1,8 +1,23 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { DarkTheme, Stack, type Theme, ThemeProvider } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/shared/auth";
+import { palette, withAlpha } from "@/shared/theme";
+
+/** Dark navigation colours, so nothing light shows behind screens while they slide in. */
+const COMMUNITY_THEME: Theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: palette.cream,
+    background: palette.char,
+    card: palette.char,
+    text: palette.white,
+    border: withAlpha(palette.white, 0.1),
+  },
+};
 
 /**
  * Everything the community module needs (sign-in included) is set up here, so the app's root
@@ -13,9 +28,12 @@ export default function CommunityLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CommunityNavigator />
-      </AuthProvider>
+      <StatusBar style="light" />
+      <ThemeProvider value={COMMUNITY_THEME}>
+        <AuthProvider>
+          <CommunityNavigator />
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
@@ -32,8 +50,8 @@ function CommunityNavigator() {
 
   if (state.status === "loading") {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator />
+      <View className="flex-1 items-center justify-center bg-char">
+        <ActivityIndicator color={palette.white} />
       </View>
     );
   }
@@ -46,7 +64,14 @@ function CommunityNavigator() {
         : "/community/sign-in";
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: palette.char },
+        headerTintColor: palette.white,
+        contentStyle: { backgroundColor: palette.char },
+      }}
+    >
       <Stack.Protected guard={state.status === "signedOut"} redirectTo={home}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>

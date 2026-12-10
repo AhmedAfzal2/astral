@@ -14,16 +14,17 @@ import {
 } from "@/shared/targets";
 import { PostList } from "../components/PostList";
 import { usePostCount } from "../posts";
+import { palette } from "@/shared/theme";
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
     <View className="flex-row">
       <View className="w-36">
-        <Text className="text-sm text-zinc-500">{label}</Text>
+        <Text className="text-sm text-white/50">{label}</Text>
       </View>
       <View className="flex-1">
-        <Text className="text-sm text-zinc-900">{value}</Text>
+        <Text className="text-sm text-white">{value}</Text>
       </View>
     </View>
   );
@@ -50,15 +51,15 @@ export function TargetScreen() {
 
   if (!target.data) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-white p-6">
+      <View className="flex-1 justify-center gap-4 bg-char p-6">
         <Stack.Screen options={{ title: "" }} />
         {target.isError ? (
           <>
-            <Text className="text-base text-zinc-700">{target.error.message}</Text>
+            <Text className="text-base text-white/70">{target.error.message}</Text>
             <Button title="Try again" onPress={() => target.refetch()} />
           </>
         ) : (
-          <ActivityIndicator />
+          <ActivityIndicator color={palette.white} />
         )}
       </View>
     );
@@ -67,12 +68,12 @@ export function TargetScreen() {
   const value = target.data;
   const name = targetName(value);
   const header = (
-    <View className="gap-3 border-b border-zinc-200 bg-white p-4">
+    <View className="gap-3 border-b border-white/10 bg-char p-4">
       <View>
-        <Text className="text-2xl font-bold text-zinc-900">{name}</Text>
-        <Text className="text-base text-zinc-500">{targetCatalogueLabel(value)}</Text>
+        <Text className="text-2xl font-bold text-white">{name}</Text>
+        <Text className="text-base text-white/50">{targetCatalogueLabel(value)}</Text>
         {value.common_names.length > 1 ? (
-          <Text className="pt-1 text-sm text-zinc-500">Also called {value.common_names.slice(1).join(", ")}</Text>
+          <Text className="pt-1 text-sm text-white/50">Also called {value.common_names.slice(1).join(", ")}</Text>
         ) : null}
       </View>
       <View className="gap-1">
@@ -83,7 +84,7 @@ export function TargetScreen() {
         <Fact label="Right ascension" value={formatRa(value.ra_deg)} />
         <Fact label="Declination" value={formatDec(value.dec_deg)} />
       </View>
-      <Text className="pt-2 text-lg font-semibold text-zinc-900">{postCountText(count.data)}</Text>
+      <Text className="pt-2 text-lg font-semibold text-white">{postCountText(count.data)}</Text>
     </View>
   );
 

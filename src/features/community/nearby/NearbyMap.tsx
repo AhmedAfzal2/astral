@@ -1,14 +1,15 @@
 import MapView, { Marker, type MapStyleElement } from "react-native-maps";
 import { Text, View } from "react-native";
+import { mix, palette } from "@/shared/theme";
 import { Avatar } from "../components/Avatar";
 import type { NearbyPerson } from "./sampleNearby";
 
 const NIGHT_STYLE: MapStyleElement[] = [
-  { elementType: "geometry", stylers: [{ color: "#1b2236" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8a93b2" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#1b2236" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c3550" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0d1220" }] },
+  { elementType: "geometry", stylers: [{ color: palette.ink }] },
+  { elementType: "labels.text.fill", stylers: [{ color: mix(palette.ink, "#FFFFFF", 0.5) }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: palette.ink }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: palette.deep }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: mix(palette.ink, "#000000", 0.5) }] },
   { featureType: "poi", stylers: [{ visibility: "off" }] },
   { featureType: "transit", stylers: [{ visibility: "off" }] },
 ];
@@ -26,10 +27,10 @@ type Props = {
 function PersonPin({ username, path, selected, label }: { username: string | null; path: string | null; selected: boolean; label: string }) {
   return (
     <View className="items-center">
-      <View className={`rounded-full p-0.5 ${selected ? "bg-amber-300" : "bg-white"}`}>
+      <View className={`rounded-full p-0.5 ${selected ? "bg-cream" : "bg-white"}`}>
         <Avatar path={path} username={username} size={selected ? 48 : 40} />
       </View>
-      <Text className="mt-1 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white" numberOfLines={1}>
+      <Text className="mt-1 rounded bg-char/80 px-1.5 py-0.5 text-xs font-medium text-white" numberOfLines={1}>
         {label}
       </Text>
     </View>

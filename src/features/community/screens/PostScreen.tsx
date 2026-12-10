@@ -6,6 +6,7 @@ import { useAuth } from "@/shared/auth";
 import { PostCard } from "../components/PostCard";
 import { openCommunity } from "../navigation";
 import { type Post, useDeletePost, usePost, useToggleStar } from "../posts";
+import { palette } from "@/shared/theme";
 
 /** One post on its own, with every object found in the photo. */
 export function PostScreen() {
@@ -26,17 +27,17 @@ export function PostScreen() {
 
   if (!post.data) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-white p-6">
+      <View className="flex-1 justify-center gap-4 bg-char p-6">
         <Stack.Screen options={{ title: "Post" }} />
         {post.isError ? (
           <>
-            <Text className="text-base text-zinc-700">{post.error.message}</Text>
+            <Text className="text-base text-white/70">{post.error.message}</Text>
             <Button title="Try again" onPress={() => post.refetch()} />
           </>
         ) : post.data === null ? (
-          <Text className="text-center text-base text-zinc-500">This post was deleted.</Text>
+          <Text className="text-center text-base text-white/50">This post was deleted.</Text>
         ) : (
-          <ActivityIndicator />
+          <ActivityIndicator color={palette.white} />
         )}
       </View>
     );
@@ -48,18 +49,24 @@ export function PostScreen() {
     <>
       <Stack.Screen options={{ title: `@${post.data.username ?? "unknown"}` }} />
       {actionError ? (
-        <Text className="bg-red-50 px-4 py-2 text-sm text-red-700" accessibilityLiveRegion="polite">
+        <Text className="bg-red-500/15 px-4 py-2 text-sm text-red-300" accessibilityLiveRegion="polite">
           {actionError.message}
         </Text>
       ) : null}
       <ScrollView
-        className="flex-1 bg-zinc-50"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        className="flex-1 bg-char"
+        refreshControl={<RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={palette.white}
+            colors={[palette.ink]}
+            progressBackgroundColor={palette.white}
+          />}
       >
         <PostCard
           post={post.data}
           isOwn={post.data.user_id === userId}
-          showAllObjects
+          detailed
           deleting={deletion.isPending}
           onDelete={(item: Post) => deletion.mutate(item, { onSuccess: () => router.back() })}
           onToggleStar={(item: Post) => star.mutate({ postId: item.id, starred: !item.starred })}

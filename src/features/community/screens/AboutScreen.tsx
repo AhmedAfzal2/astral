@@ -5,22 +5,22 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 function Credit({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="gap-1.5 border-b border-zinc-200 bg-white p-4">
-      <Text className="text-base font-semibold text-zinc-900">{title}</Text>
+    <View className="gap-1.5 border-b border-white/10 bg-char p-4">
+      <Text className="text-base font-semibold text-white">{title}</Text>
       {children}
     </View>
   );
 }
 
 function Body({ children }: { children: ReactNode }) {
-  return <Text className="text-sm leading-5 text-zinc-700">{children}</Text>;
+  return <Text className="text-sm leading-5 text-white/70">{children}</Text>;
 }
 
 function ExternalLink({ href, children }: { href: `https://${string}`; children: string }) {
   return (
     <Link href={href} asChild>
       <Pressable accessibilityRole="link" hitSlop={6} className="self-start py-0.5">
-        <Text className="text-sm font-medium text-indigo-700">{children}</Text>
+        <Text className="text-sm font-medium text-cream">{children}</Text>
       </Pressable>
     </Link>
   );
@@ -30,15 +30,15 @@ function ExternalLink({ href, children }: { href: `https://${string}`; children:
 export function AboutScreen() {
   const version = Constants.expoConfig?.version;
   return (
-    <ScrollView className="flex-1 bg-zinc-50" contentContainerClassName="pb-12">
+    <ScrollView className="flex-1 bg-char" contentContainerClassName="pb-12">
       <Stack.Screen options={{ title: "About" }} />
       <View className="items-center gap-1 p-6">
-        <Text className="text-2xl font-bold text-zinc-900">Astral</Text>
-        {version ? <Text className="text-sm text-zinc-500">Version {version}</Text> : null}
+        <Text className="text-2xl font-bold text-white">Astral</Text>
+        {version ? <Text className="text-sm text-white/50">Version {version}</Text> : null}
       </View>
 
-      <Text className="px-4 pb-2 text-sm font-medium uppercase text-zinc-500">Credits</Text>
-      <View className="border-t border-zinc-200">
+      <Text className="px-4 pb-2 text-sm font-medium uppercase text-white/50">Credits</Text>
+      <View className="border-t border-white/10">
         <Credit title="Deep-sky catalogue: OpenNGC">
           <Body>
             Target names, types, positions, sizes and brightness come from OpenNGC by Mattia Verga, licensed under

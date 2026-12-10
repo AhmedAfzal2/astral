@@ -6,9 +6,9 @@ import { signOut, useAuth } from "@/shared/auth";
 
 function Row({ title, onPress, tone = "normal" }: { title: string; onPress: () => void; tone?: "normal" | "danger" }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" className="flex-row items-center justify-between bg-white px-4 py-4">
-      <Text className={`text-base ${tone === "danger" ? "text-red-600" : "text-zinc-900"}`}>{title}</Text>
-      {tone === "normal" ? <Text className="text-lg text-zinc-400">›</Text> : null}
+    <Pressable onPress={onPress} accessibilityRole="button" className="flex-row items-center justify-between bg-char px-4 py-4">
+      <Text className={`text-base ${tone === "danger" ? "text-red-300" : "text-white"}`}>{title}</Text>
+      {tone === "normal" ? <Text className="text-lg text-white/40">›</Text> : null}
     </Pressable>
   );
 }
@@ -16,8 +16,8 @@ function Row({ title, onPress, tone = "normal" }: { title: string; onPress: () =
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <View className="gap-2">
-      {title ? <Text className="px-4 text-sm font-medium uppercase text-zinc-500">{title}</Text> : null}
-      <View className="overflow-hidden border-y border-zinc-200">{children}</View>
+      {title ? <Text className="px-4 text-sm font-medium uppercase text-white/50">{title}</Text> : null}
+      <View className="overflow-hidden border-y border-white/10">{children}</View>
     </View>
   );
 }
@@ -35,18 +35,18 @@ export function SettingsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-zinc-50" contentContainerClassName="gap-6 py-6">
+    <ScrollView className="flex-1 bg-char" contentContainerClassName="gap-6 py-6">
       <Stack.Screen options={{ title: "Settings" }} />
       <Section title="Account">
-        <View className="bg-white px-4 py-4">
-          <Text className="text-sm text-zinc-500">Signed in as</Text>
-          <Text className="text-base text-zinc-900" selectable>
+        <View className="bg-char px-4 py-4">
+          <Text className="text-sm text-white/50">Signed in as</Text>
+          <Text className="text-base text-white" selectable>
             {email}
           </Text>
         </View>
-        <View className="h-px bg-zinc-200" />
+        <View className="h-px bg-white/10" />
         <Row title="Edit profile" onPress={() => router.push("/community/edit-profile")} />
-        <View className="h-px bg-zinc-200" />
+        <View className="h-px bg-white/10" />
         <Row title="Change password" onPress={() => router.push("/community/change-password")} />
       </Section>
       <Section>

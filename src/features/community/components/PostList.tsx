@@ -2,6 +2,7 @@ import { type ReactElement, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
 import { useAuth } from "@/shared/auth";
+import { palette } from "@/shared/theme";
 import { openCommunity } from "../navigation";
 import { type FeedFilters, type Post, useDeletePost, useFeed, useToggleStar } from "../posts";
 import { PostCard } from "./PostCard";
@@ -35,14 +36,16 @@ export function PostList({ filters, header, emptyText, onRefresh }: Props) {
   };
 
   const empty = feed.isPending ? (
-    <ActivityIndicator className="mt-12" />
+    <ActivityIndicator className="mt-12" color={palette.white} />
   ) : feed.isError ? (
     <View className="gap-4 p-6">
-      <Text className="text-base text-zinc-700">{feed.error.message}</Text>
+      <Text className="text-[15px] leading-5 text-white/70">{feed.error.message}</Text>
       <Button title="Try again" onPress={() => feed.refetch()} />
     </View>
   ) : (
-    <Text className="p-6 text-center text-base text-zinc-500">{emptyText}</Text>
+    <Text className="text-[15px] leading-5 text-white/70 p-6 text-center">
+      {emptyText}
+    </Text>
   );
 
   const actionError = deletion.error ?? star.error;
@@ -50,19 +53,19 @@ export function PostList({ filters, header, emptyText, onRefresh }: Props) {
   return (
     <>
       {actionError ? (
-        <Text className="bg-red-50 px-4 py-2 text-sm text-red-700" accessibilityLiveRegion="polite">
+        <Text className="text-[15px] leading-5 text-white bg-ink px-4 py-2" accessibilityLiveRegion="polite">
           {actionError.message}
         </Text>
       ) : null}
       <FlatList
-        className="flex-1 bg-zinc-50"
+        className="flex-1 bg-char"
         data={feed.posts}
         keyExtractor={(post) => post.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
           feed.isFetchingNextPage ? (
-            <ActivityIndicator className="my-6" />
+            <ActivityIndicator className="my-6" color={palette.white} />
           ) : feed.isFetchNextPageError ? (
             <Button title="Couldn't load more. Try again" variant="link" onPress={() => feed.fetchNextPage()} />
           ) : undefined
@@ -88,7 +91,15 @@ export function PostList({ filters, header, emptyText, onRefresh }: Props) {
           if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={palette.white}
+            colors={[palette.ink]}
+            progressBackgroundColor={palette.white}
+          />
+        }
         keyboardShouldPersistTaps="handled"
       />
     </>

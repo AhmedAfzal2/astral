@@ -113,12 +113,12 @@ function Label({ placement: { object, left, top, side }, area, zoom }: { placeme
       style={[{ flexDirection: side === "left" ? "row-reverse" : "row" }, position]}
     >
       <View
-        className="rounded-full border-2 border-amber-300"
+        className="rounded-full border-2 border-cream"
         style={{ width: MARKER_SIZE, height: MARKER_SIZE }}
       />
       {side ? (
         <Text
-          className="mx-1 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium text-amber-200"
+          className="mx-1 rounded bg-char/70 px-1.5 py-0.5 text-xs font-medium text-white"
           numberOfLines={1}
         >
           {object.name}
@@ -184,7 +184,7 @@ export function PhotoScreen() {
   const labelled = useMemo(() => data?.objects.slice(0, MAX_LABELS) ?? [], [data]);
 
   return (
-    <View className="flex-1 bg-black">
+    <View className="flex-1 bg-char">
       <Stack.Screen
         options={{
           title: "",

@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { TARGET_CATEGORY_LABELS, type TargetCategory } from "@/shared/targets";
+import { palette, withAlpha } from "@/shared/theme";
 
 const CATEGORIES: TargetCategory[] = ["galaxy", "nebula", "planetary_nebula", "cluster"];
 
@@ -16,16 +17,19 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`rounded-full border px-4 py-2 ${selected ? "border-indigo-600 bg-indigo-600" : "border-zinc-300 bg-white"}`}
+      hitSlop={6}
+      className={`rounded-full px-4 py-2 active:opacity-70 ${selected ? "bg-cream" : "border border-white/25"}`}
     >
-      <Text className={`text-sm font-medium ${selected ? "text-white" : "text-zinc-700"}`}>{label}</Text>
+      <Text className={`text-xs leading-4 ${selected ? "text-ink" : "text-white/70"} font-semibold`}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 export function FeedFilterBar({ category, onCategoryChange, equipment, onEquipmentChange }: Props) {
   return (
-    <View className="gap-3 border-b border-zinc-200 bg-white py-3">
+    <View className="gap-3 pb-5 pt-1">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4">
         <Chip label="All" selected={category === null} onPress={() => onCategoryChange(null)} />
         {CATEGORIES.map((item) => (
@@ -41,11 +45,12 @@ export function FeedFilterBar({ category, onCategoryChange, equipment, onEquipme
         value={equipment}
         onChangeText={onEquipmentChange}
         placeholder="Filter by equipment, e.g. Redcat or 533MC"
-        placeholderTextColor="#a1a1aa"
+        placeholderTextColor={withAlpha(palette.white, 0.5)}
+        selectionColor={palette.cream}
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel="Filter by equipment"
-        className="mx-4 rounded-xl border border-zinc-300 px-4 py-2 text-base text-zinc-900"
+        className="mx-4 rounded-full border border-white/25 px-4 py-2.5 text-[15px] text-white"
       />
     </View>
   );
