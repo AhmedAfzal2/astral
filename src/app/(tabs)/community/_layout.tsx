@@ -1,10 +1,23 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { DarkTheme, Stack, type Theme, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/shared/auth";
-import { palette } from "@/shared/theme";
+import { palette, withAlpha } from "@/shared/theme";
+
+/** Dark navigation colours, so nothing light shows behind screens while they slide in. */
+const COMMUNITY_THEME: Theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: palette.cream,
+    background: palette.char,
+    card: palette.char,
+    text: palette.white,
+    border: withAlpha(palette.white, 0.1),
+  },
+};
 
 /**
  * Everything the community module needs (sign-in included) is set up here, so the app's root
@@ -16,9 +29,11 @@ export default function CommunityLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
-      <AuthProvider>
-        <CommunityNavigator />
-      </AuthProvider>
+      <ThemeProvider value={COMMUNITY_THEME}>
+        <AuthProvider>
+          <CommunityNavigator />
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

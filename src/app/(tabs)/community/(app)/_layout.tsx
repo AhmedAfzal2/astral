@@ -37,6 +37,7 @@ export default function CommunityLayout() {
         headerShown: false,
         drawerType: "front",
         drawerStyle: { backgroundColor: palette.char, width: "75%" },
+        sceneStyle: { backgroundColor: palette.char },
         overlayColor: withAlpha("#000000", 0.6),
         // Only from the feed, so the edge swipe never fights going back or moving a zoomed photo.
         swipeEnabled: segments.at(-1) === "(main)",
