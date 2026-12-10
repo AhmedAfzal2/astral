@@ -1,26 +1,15 @@
 import { useEffect } from "react";
-import { Platform } from "react-native";
-import {
-  IOSReferenceFrame,
-  SensorType,
-  useAnimatedSensor,
-  useDerivedValue,
-  useSharedValue,
-} from "react-native-reanimated";
+import { SensorType, useAnimatedSensor, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { axesFromQuaternion, type Quaternion } from "../math/quaternion";
 import type { EnuVector, RotationMatrix } from "../types";
 import { useObserverLocation } from "./useObserverLocation";
 
-const IS_IOS = Platform.OS === "ios";
 const DEG = Math.PI / 180;
 
 // Reanimated reorders Android's quaternion to look like iOS; this undoes it.
-// On iOS the reference frame is x = true north, y = west, z = up, so it is turned 90° to East-North-Up.
 function enuQuaternion(qx: number, qy: number, qz: number, qw: number): Quaternion {
   "worklet";
-  if (!IS_IOS) return { w: qw, x: qx, y: -qz, z: qy };
-  const c = Math.SQRT1_2;
-  return { w: c * (qw - qz), x: c * (qx - qy), y: c * (qx + qy), z: c * (qz + qw) };
+  return { w: qw, x: qx, y: -qz, z: qy };
 }
 
 function turnToTrueNorth(v: EnuVector, cos: number, sin: number): EnuVector {
@@ -29,8 +18,8 @@ function turnToTrueNorth(v: EnuVector, cos: number, sin: number): EnuVector {
 }
 
 /**
- * The phone's rotation matrix from the OS's own fused orientation sensor
- * (Android rotation vector, iOS Core Motion), computed entirely on the UI thread.
+ * The phone's rotation matrix from Android's own fused rotation vector sensor,
+ * computed entirely on the UI thread. Android only for now.
  * Same RotationMatrix as useRotationMatrix: true-north East-North-Up.
  * Read `matrix` in worklets (Skia, useAnimatedReaction); it never re-renders React.
  * The sensor runs while the component is mounted, so mount it only where it is shown.
@@ -39,12 +28,11 @@ export function useNativeRotationMatrix() {
   const location = useObserverLocation();
   const { sensor, isAvailable } = useAnimatedSensor(SensorType.ROTATION, {
     adjustToInterfaceOrientation: false,
-    iosReferenceFrame: IOSReferenceFrame.XTrueNorthZVertical,
   });
 
   const declination = useSharedValue(0);
   useEffect(() => {
-    declination.set(IS_IOS ? 0 : (location.declination ?? 0));
+    declination.set(location.declination ?? 0);
   }, [declination, location.declination]);
 
   const matrix = useDerivedValue<RotationMatrix | null>(() => {
