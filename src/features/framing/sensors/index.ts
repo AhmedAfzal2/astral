@@ -7,9 +7,11 @@
  * - useEquatorialPointing → J2000 RA / Dec / position angle
  * - useSkyPointing        → both, plus diagnostics
  * - useRotationMatrix     → rotation matrix r / u / f in East-North-Up (as a ref)
+ * - useNativeRotationMatrix → same matrix from the OS fused sensor, on the UI thread (shared value)
  */
 export { useEquatorialPointing } from "./hooks/useEquatorialPointing";
 export { useHorizontalPointing } from "./hooks/useHorizontalPointing";
+export { useNativeRotationMatrix } from "./hooks/useNativeRotationMatrix";
 export { useRotationMatrix } from "./hooks/useRotationMatrix";
 export { useSkyPointing } from "./hooks/useSkyPointing";
 export { useSmoothedRotation } from "./hooks/useSmoothedRotation";
