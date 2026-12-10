@@ -1,34 +1,57 @@
-import type { RotationMatrix } from "../types";
-import { type PipelineSample, type PointingHookOptions, usePointingOutput } from "./usePointingPipeline";
+import { useEffect } from "react";
+import { SensorType, useAnimatedSensor, useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { axesFromQuaternion, type Quaternion } from "../math/quaternion";
+import type { EnuVector, RotationMatrix } from "../types";
+import { useObserverLocation } from "./useObserverLocation";
 
-const selectRotation = (sample: PipelineSample) => sample.rotation;
+const DEG = Math.PI / 180;
+
+// Reanimated reorders Android's quaternion to look like iOS; this undoes it.
+function enuQuaternion(qx: number, qy: number, qz: number, qw: number): Quaternion {
+  "worklet";
+  return { w: qw, x: qx, y: -qz, z: qy };
+}
+
+function turnToTrueNorth(v: EnuVector, cos: number, sin: number): EnuVector {
+  "worklet";
+  return { east: v.east * cos + v.north * sin, north: v.north * cos - v.east * sin, up: v.up };
+}
 
 /**
- * The phone's rotation matrix (true-north East-North-Up), updated ~60 Hz.
- *
- * `matrix.current` always holds the latest value: read it when drawing (e.g. each frame).
- * By default this hook never re-renders the component. Pass `publishIntervalMs` to also get
- * a throttled `snapshot` in React state (e.g. for showing numbers).
- * Works without GPS; once location is known, it is corrected to true north.
+ * The phone's rotation matrix from Android's own fused rotation vector sensor,
+ * computed entirely on the UI thread. Android only for now.
+ * The matrix is in true-north East-North-Up (see RotationMatrix).
+ * Read `matrix` in worklets (Skia, useAnimatedReaction); it never re-renders React.
+ * The sensor runs while the component is mounted, so mount it only where it is shown.
  */
-export function useRotationMatrix({
-  publishIntervalMs = 0,
-  ...options
-}: PointingHookOptions<RotationMatrix> = {}) {
-  const { latest, pointing, attitude, location } = usePointingOutput(selectRotation, {
-    publishIntervalMs,
-    ...options,
+export function useRotationMatrix() {
+  const location = useObserverLocation();
+  const { sensor, isAvailable } = useAnimatedSensor(SensorType.ROTATION, {
+    adjustToInterfaceOrientation: false,
   });
 
-  return {
-    status: attitude.status,
-    /** Always-current matrix (null until the first sensor sample). */
-    matrix: latest,
-    /** Throttled copy, only updated when `publishIntervalMs` > 0. */
-    snapshot: pointing,
-    /** null until the GPS location is known. */
-    observer: location.observer,
-    /** null = true-north correction not known yet (magnetic north is used meanwhile). */
-    declination: location.declination,
-  };
+  const declination = useSharedValue(0);
+  useEffect(() => {
+    declination.set(location.declination ?? 0);
+  }, [declination, location.declination]);
+
+  const matrix = useDerivedValue<RotationMatrix | null>(() => {
+    const { qx, qy, qz, qw } = sensor.get();
+    if (qx === 0 && qy === 0 && qz === 0 && qw === 0) return null;
+    const axes = axesFromQuaternion(enuQuaternion(qx, qy, qz, qw));
+    const cos = Math.cos(declination.get() * DEG);
+    const sin = Math.sin(declination.get() * DEG);
+    const r = turnToTrueNorth(axes.r, cos, sin);
+    const u = turnToTrueNorth(axes.u, cos, sin);
+    const f = turnToTrueNorth(axes.f, cos, sin);
+    return {
+      r,
+      u,
+      f,
+      R: [r.east, u.east, -f.east, r.north, u.north, -f.north, r.up, u.up, -f.up],
+      timestamp: Date.now(),
+    };
+  });
+
+  return { matrix, isAvailable, observer: location.observer, declination: location.declination };
 }
