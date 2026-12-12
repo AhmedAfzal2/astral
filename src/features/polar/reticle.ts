@@ -42,3 +42,18 @@ export function starAdventurerRing(year: number): string {
   const mark = Math.min(last, Math.max(0, Math.round(starAdventurerMark(year))));
   return `${STAR_ADVENTURER_MARKS[mark]} (${FIRST_MARK_YEAR + mark * YEARS_PER_MARK} mark)`;
 }
+
+// Rings of the iOptron dial for Polaris, in arcminutes from the pole
+const IOPTRON_RINGS = [36, 40, 44];
+
+/** Where Polaris sits between the rings printed on the iOptron dial, e.g. "37.2' from the centre, between the 36' and 40' rings". */
+export function ioptronRing(distance: number): string {
+  const outside = IOPTRON_RINGS.findIndex((ring) => distance <= ring);
+  const where =
+    outside === 0
+      ? `inside the ${IOPTRON_RINGS[0]}' ring`
+      : outside === -1
+        ? `outside the ${IOPTRON_RINGS[IOPTRON_RINGS.length - 1]}' ring`
+        : `between the ${IOPTRON_RINGS[outside - 1]}' and ${IOPTRON_RINGS[outside]}' rings`;
+  return `${distance.toFixed(1)}' from the centre, ${where}`;
+}

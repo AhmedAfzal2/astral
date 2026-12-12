@@ -13,6 +13,8 @@ export type ReticleProps = {
   polarisAngle: number;
   /** Today as a decimal year. Some reticles mark where Polaris sits in different years. */
   year: number;
+  /** Distance of Polaris from the pole in arcminutes. */
+  polarisDistance: number;
 };
 
 export const pointAt = (centre: number, radius: number, angleDeg: number) =>

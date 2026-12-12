@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
 import { PolarScopeView } from "../components/PolarScopeView";
 import { loadMount, MOUNTS, saveMount, type Mount } from "../mounts";
-import { decimalYear, polarisHourAngle } from "../polaris";
+import { decimalYear, polarisDistance, polarisHourAngle } from "../polaris";
 import { CLOCK_HOURS, polarisClockReading, polarisViewAngle } from "../reticle";
 
 const DIAL_STEP = 0.5;
@@ -130,6 +130,7 @@ export function PolarScopeScreen() {
   }
 
   const year = decimalYear(now);
+  const distance = polarisDistance(now, observer);
   const hourAngle = polarisHourAngle(now, observer);
   const viewAngle = polarisViewAngle(hourAngle, upsideDown);
   const reading = polarisClockReading(viewAngle, numberAtTop);
@@ -142,7 +143,7 @@ export function PolarScopeScreen() {
     >
       {header}
       <View className="-mx-4">
-        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={year} />
+        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={year} polarisDistance={distance} />
       </View>
 
       <View className="py-2">
@@ -152,7 +153,7 @@ export function PolarScopeScreen() {
         <AppText variant="display" className="mt-2">
           {formatClock(reading)}
         </AppText>
-        {mount.ringFor && <AppText className="mt-1">{mount.ringFor(year)}</AppText>}
+        {mount.ringFor && <AppText className="mt-1">{mount.ringFor({ year, distance })}</AppText>}
         <AppText variant="caption" tone="muted" className="mt-2">
           Hour angle of Polaris: {formatHourAngle(hourAngle)}
         </AppText>
@@ -186,7 +187,7 @@ export function PolarScopeScreen() {
         <View className="flex-row items-center gap-2">
           <StepButton icon={Minus} label="Decrease number at the top" onPress={() => turnDial(-1)} />
           <AppText variant="title" className="w-12 text-center text-xl">
-            {numberAtTop}
+            {numberAtTop === 0 ? mount.firstNumber : numberAtTop}
           </AppText>
           <StepButton icon={Plus} label="Increase number at the top" onPress={() => turnDial(1)} />
         </View>
