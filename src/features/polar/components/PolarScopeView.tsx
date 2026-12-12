@@ -16,7 +16,7 @@ const TEN_MINUTE_MARKS = Array.from({ length: 72 }, (_, i) => i / 6).filter(
 );
 const DEG = Math.PI / 180;
 
-const BAND = 14;
+const RING_GAP = 8;
 const SHORT_TICK = 9;
 const LONG_TICK = 30;
 const BAR_HALF = 8;
@@ -38,10 +38,11 @@ const pointAt = (centre: number, radius: number, angleDeg: number) =>
 export function PolarScopeView({ size, numberAtTop, polarisAngle }: Props) {
   const centre = size / 2;
   const outer = size * 0.32;
-  const inner = outer - BAND;
+  const middle = outer - RING_GAP;
+  const inner = outer - 2 * RING_GAP;
   const crossEnd = outer + LONG_TICK + 2;
   const angleOf = (hours: number) => (hours - numberAtTop) * 30;
-  const polaris = pointAt(centre, outer - BAND / 2, polarisAngle);
+  const polaris = pointAt(centre, middle, polarisAngle);
 
   const radial = (key: string, from: number, to: number, angle: number) => (
     <Line
@@ -57,6 +58,7 @@ export function PolarScopeView({ size, numberAtTop, polarisAngle }: Props) {
     <View style={{ width: size, height: size }}>
       <Canvas style={{ width: size, height: size }}>
         <Circle cx={centre} cy={centre} r={outer} color={RETICLE} style="stroke" strokeWidth={1.5} />
+        <Circle cx={centre} cy={centre} r={middle} color={RETICLE} style="stroke" strokeWidth={1.5} />
         <Circle cx={centre} cy={centre} r={inner} color={RETICLE} style="stroke" strokeWidth={1.5} />
 
         {TEN_MINUTE_MARKS.flatMap((hours) => [
@@ -72,7 +74,7 @@ export function PolarScopeView({ size, numberAtTop, polarisAngle }: Props) {
         {LABELLED_HOURS.map((hours) => radial(`cross-${hours}`, 0, crossEnd, angleOf(hours)))}
 
         {LABELLED_HOURS.flatMap((hours) =>
-          [inner + 3, outer - BAND / 2, outer - 3].map((radius) => {
+          [outer - RING_GAP / 2, middle - RING_GAP / 2, inner - RING_GAP / 2].map((radius) => {
             const angle = angleOf(hours) * DEG;
             const mid = pointAt(centre, radius, angleOf(hours));
             const dx = BAR_HALF * Math.cos(angle);
