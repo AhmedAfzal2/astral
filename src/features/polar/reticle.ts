@@ -18,29 +18,34 @@ export function polarisClockReading(viewAngle: number, numberAtTop: number): num
   return wrap(viewAngle / DEGREES_PER_CLOCK_HOUR + numberAtTop, CLOCK_HOURS);
 }
 
-// Printed key of the Star Adventurer reticle: the marks show Polaris's distance from the pole
-// every 4 years from 2012, moving inward. Rings and the bars between them take turns.
+// Printed key of the Star Adventurer reticle: six marks, from the outer ring inward, for where
+// Polaris sits in each year. Rings and the bars between them take turns. The distances are
+// Polaris's mean distance from the pole in arcminutes at the start of that year (IAU 2006 precession).
 const STAR_ADVENTURER_MARKS = [
-  "On the outer ring",
-  "Between the outer and middle rings",
-  "On the middle ring",
-  "Between the middle and inner rings",
-  "On the inner ring",
-  "Just inside the inner ring",
+  { year: 2012, distance: 41.07, place: "On the outer ring" },
+  { year: 2016, distance: 40.09, place: "Between the outer and middle rings" },
+  { year: 2020, distance: 39.12, place: "On the middle ring" },
+  { year: 2024, distance: 38.18, place: "Between the middle and inner rings" },
+  { year: 2028, distance: 37.26, place: "On the inner ring" },
+  { year: 2032, distance: 36.37, place: "Just inside the inner ring" },
 ];
-const FIRST_MARK_YEAR = 2012;
-const YEARS_PER_MARK = 4;
 
-/** How many marks in from the outer ring Polaris sits that year, e.g. 2.5. */
-export function starAdventurerMark(year: number): number {
-  return (year - FIRST_MARK_YEAR) / YEARS_PER_MARK;
+/** How many marks in from the outer ring a distance from the pole falls, e.g. 2.5 is halfway from the third to the fourth. */
+export function starAdventurerMark(distance: number): number {
+  const next = STAR_ADVENTURER_MARKS.findIndex((mark) => distance > mark.distance);
+  const last = STAR_ADVENTURER_MARKS.length - 1;
+  // past either end, carry on with the spacing of the nearest two marks
+  const to = next === -1 ? last : Math.max(1, next);
+  const { distance: outer } = STAR_ADVENTURER_MARKS[to - 1];
+  const { distance: inner } = STAR_ADVENTURER_MARKS[to];
+  return to - 1 + (outer - distance) / (outer - inner);
 }
 
 /** The nearest printed mark in words, with the year printed on the reticle. */
-export function starAdventurerRing(year: number): string {
+export function starAdventurerRing(distance: number): string {
   const last = STAR_ADVENTURER_MARKS.length - 1;
-  const mark = Math.min(last, Math.max(0, Math.round(starAdventurerMark(year))));
-  return `${STAR_ADVENTURER_MARKS[mark]} (${FIRST_MARK_YEAR + mark * YEARS_PER_MARK} mark)`;
+  const { place, year } = STAR_ADVENTURER_MARKS[Math.min(last, Math.max(0, Math.round(starAdventurerMark(distance))))];
+  return `${place} (${year} mark)`;
 }
 
 // Rings of the iOptron dial for Polaris, in arcminutes from the pole

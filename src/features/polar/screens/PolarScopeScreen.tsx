@@ -7,9 +7,10 @@ import { Stack } from "expo-router";
 import { Minus, Plus, type LucideIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
+import { MountPicker } from "../components/MountPicker";
 import { PolarScopeView } from "../components/PolarScopeView";
-import { loadMount, MOUNTS, saveMount, type Mount } from "../mounts";
-import { decimalYear, polarisDistance, polarisHourAngle } from "../polaris";
+import { loadMount, saveMount, type Mount } from "../mounts";
+import { polarisDistance, polarisHourAngle } from "../polaris";
 import { CLOCK_HOURS, polarisClockReading, polarisViewAngle } from "../reticle";
 
 const DIAL_STEP = 0.5;
@@ -18,6 +19,11 @@ const SWITCH_COLORS = {
   trackColor: { false: withAlpha("#FFFFFF", 0.2), true: palette.tide },
   thumbColor: palette.cream,
 };
+
+// Cream is kept for the reading, the selected mount and the icons. Other text is white.
+const WHITE = { color: palette.white };
+const MUTED_WHITE = { color: withAlpha(palette.white, 0.7) };
+const FAINT_WHITE = { color: withAlpha(palette.white, 0.5) };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -45,28 +51,11 @@ function StepButton({ icon: Icon, label, onPress }: { icon: LucideIcon; label: s
   );
 }
 
-function MountChip({ mount, selected, onPress }: { mount: Mount; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      className={`min-h-11 justify-center rounded-full border px-4 active:opacity-70 ${
-        selected ? "border-cream bg-cream" : "border-cream/25"
-      }`}
-    >
-      <AppText tone={selected ? "inverse" : "primary"} className="font-semibold">
-        {mount.name}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const Divider = () => <View className="h-px bg-cream/10" />;
 
 function Message({ children }: { children: string }) {
   return (
-    <AppText tone="muted" className="p-6 text-center">
+    <AppText style={MUTED_WHITE} className="p-6 text-center">
       {children}
     </AppText>
   );
@@ -99,7 +88,7 @@ export function PolarScopeScreen() {
       options={{
         title: "Polar scope",
         headerStyle: { backgroundColor: palette.char },
-        headerTintColor: palette.cream,
+        headerTintColor: palette.white,
         headerShadowVisible: false,
       }}
     />
@@ -129,7 +118,6 @@ export function PolarScopeScreen() {
     );
   }
 
-  const year = decimalYear(now);
   const distance = polarisDistance(now, observer);
   const hourAngle = polarisHourAngle(now, observer);
   const viewAngle = polarisViewAngle(hourAngle, upsideDown);
@@ -143,18 +131,18 @@ export function PolarScopeScreen() {
     >
       {header}
       <View className="-mx-4">
-        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={year} polarisDistance={distance} />
+        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} polarisDistance={distance} />
       </View>
 
       <View className="py-2">
-        <AppText variant="overline" tone="faint">
+        <AppText variant="overline" style={FAINT_WHITE}>
           Put Polaris at
         </AppText>
         <AppText variant="display" className="mt-2">
           {formatClock(reading)}
         </AppText>
-        {mount.ringFor && <AppText className="mt-1">{mount.ringFor({ year, distance })}</AppText>}
-        <AppText variant="caption" tone="muted" className="mt-2">
+        {mount.ringFor && <AppText style={WHITE} className="mt-1">{mount.ringFor(distance)}</AppText>}
+        <AppText variant="caption" style={MUTED_WHITE} className="mt-2">
           Hour angle of Polaris: {formatHourAngle(hourAngle)}
         </AppText>
       </View>
@@ -162,31 +150,27 @@ export function PolarScopeScreen() {
       <Divider />
 
       <View className="gap-3 py-2">
-        <AppText variant="title">Mount</AppText>
-        <View className="flex-row flex-wrap gap-2">
-          {MOUNTS.map((option) => (
-            <MountChip
-              key={option.id}
-              mount={option}
-              selected={option.id === mount.id}
-              onPress={() => selectMount(option)}
-            />
-          ))}
+        <View>
+          <AppText variant="title" style={WHITE}>Mount</AppText>
+          <AppText variant="caption" style={FAINT_WHITE} className="mt-1">
+            Pick the one that looks like the view in your polar scope.
+          </AppText>
         </View>
+        <MountPicker selected={mount} onSelect={selectMount} />
       </View>
 
       <Divider />
 
       <View className="flex-row items-center justify-between gap-4 py-2">
         <View className="flex-1">
-          <AppText variant="title">Number at the top</AppText>
-          <AppText variant="caption" tone="faint" className="mt-1">
+          <AppText variant="title" style={WHITE}>Number at the top</AppText>
+          <AppText variant="caption" style={FAINT_WHITE} className="mt-1">
             {"Check it again after turning the mount's RA axis."}
           </AppText>
         </View>
         <View className="flex-row items-center gap-2">
           <StepButton icon={Minus} label="Decrease number at the top" onPress={() => turnDial(-1)} />
-          <AppText variant="title" className="w-12 text-center text-xl">
+          <AppText variant="title" style={WHITE} className="w-12 text-center text-xl">
             {numberAtTop === 0 ? mount.firstNumber : numberAtTop}
           </AppText>
           <StepButton icon={Plus} label="Increase number at the top" onPress={() => turnDial(1)} />
@@ -197,8 +181,8 @@ export function PolarScopeScreen() {
 
       <View className="flex-row items-center justify-between gap-4 py-2">
         <View className="flex-1">
-          <AppText variant="title">Image upside down</AppText>
-          <AppText variant="caption" tone="faint" className="mt-1">
+          <AppText variant="title" style={WHITE}>Image upside down</AppText>
+          <AppText variant="caption" style={FAINT_WHITE} className="mt-1">
             Set by the mount. Change it only if your scope shows the sky the other way up.
           </AppText>
         </View>

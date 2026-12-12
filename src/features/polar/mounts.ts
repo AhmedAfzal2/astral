@@ -12,8 +12,8 @@ export type Mount = {
   upsideDown: boolean;
   /** Number printed at the start of the clock: some reticles print 0, others 12. */
   firstNumber: 0 | 12;
-  /** Which ring Polaris belongs on, if the reticle has more than one. `distance` is in arcminutes from the pole. */
-  ringFor?: (polaris: { year: number; distance: number }) => string;
+  /** Which ring Polaris belongs on at this distance from the pole in arcminutes, if the reticle has more than one. */
+  ringFor?: (polarisDistance: number) => string;
 };
 
 export const MOUNTS: readonly Mount[] = [
@@ -23,7 +23,7 @@ export const MOUNTS: readonly Mount[] = [
     reticle: "sky-watcher",
     upsideDown: true,
     firstNumber: 0,
-    ringFor: ({ year }) => starAdventurerRing(year),
+    ringFor: starAdventurerRing,
   },
   {
     id: "ioptron-accualign",
@@ -31,7 +31,7 @@ export const MOUNTS: readonly Mount[] = [
     reticle: "ioptron",
     upsideDown: true,
     firstNumber: 12,
-    ringFor: ({ distance }) => ioptronRing(distance),
+    ringFor: ioptronRing,
   },
   { id: "generic-clock", name: "Generic clock", reticle: "clock", upsideDown: false, firstNumber: 0 },
 ];

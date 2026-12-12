@@ -7,17 +7,12 @@ const RA_MOTION_ARCSEC = 0.04448; // already multiplied by cos(dec), as catalogu
 const DEC_MOTION_ARCSEC = -0.01185;
 const DISTANCE_LY = 433;
 
-/** The date as a decimal year, e.g. 2026.95. */
-export function decimalYear(date: Date): number {
-  return 2000 + MakeTime(date).tt / 365.25;
-}
-
 /**
  * Tells astronomy-engine where Polaris is on this date. Proper motion is applied here because
  * its stars don't move on their own; it handles precession, nutation, aberration and sidereal time.
  */
 function definePolaris(date: Date) {
-  const years = decimalYear(date) - 2000;
+  const years = MakeTime(date).tt / 365.25; // since J2000
   const raMotionDeg = RA_MOTION_ARCSEC / 3600 / Math.cos((DEC_DEG * Math.PI) / 180);
   DefineStar(
     Body.Star1,

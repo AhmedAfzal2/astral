@@ -24,13 +24,13 @@ const SHORT_TICK = 9;
 const LONG_TICK = 30;
 const BAR_HALF = 8;
 
-/** Sky-Watcher Star Adventurer reticle. Polaris moves inward across the rings as the years pass. */
-export function SkyWatcherReticle({ size, numberAtTop, polarisAngle, year }: ReticleProps) {
+/** Sky-Watcher Star Adventurer reticle. Polaris sits where its distance from the pole falls between the marks. */
+export function SkyWatcherReticle({ size, numberAtTop, polarisAngle, polarisDistance }: ReticleProps) {
   const centre = size / 2;
   const outer = size * 0.32;
   const middle = outer - RING_GAP;
   const inner = outer - 2 * RING_GAP;
-  const polarisRadius = outer - (RING_GAP / 2) * starAdventurerMark(year);
+  const polarisRadius = outer - (RING_GAP / 2) * starAdventurerMark(polarisDistance);
   const crossEnd = outer + LONG_TICK + 2;
   const angleOf = (hours: number) => (hours - numberAtTop) * 30;
 

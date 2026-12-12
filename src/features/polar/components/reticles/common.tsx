@@ -11,8 +11,6 @@ export type ReticleProps = {
   numberAtTop: number;
   /** Clockwise angle in degrees from the top of the view to Polaris. */
   polarisAngle: number;
-  /** Today as a decimal year. Some reticles mark where Polaris sits in different years. */
-  year: number;
   /** Distance of Polaris from the pole in arcminutes. */
   polarisDistance: number;
 };
@@ -59,10 +57,10 @@ export function PolarisMarker({ centre, polaris }: { centre: number; polaris: Sk
   );
 }
 
-/** Reticle number, drawn over the Canvas. */
+/** Number or short label on the reticle, drawn over the Canvas. */
 export function ReticleLabel({ at, children, fontSize = 20 }: {
   at: SkPoint;
-  children: number;
+  children: number | string;
   fontSize?: number;
 }) {
   return (
