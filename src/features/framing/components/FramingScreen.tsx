@@ -5,6 +5,7 @@ import useCamera from "../camera/hooks/useCamera";
 import useCameraGestures from "../camera/hooks/useCameraGestures";
 import useStarCatalog from "../catalog/useStarCatalog";
 import { SkyCanvas } from "./StarCanvas";
+import { PolarScopeButton } from "@/features/polar";
 import { useSharedValue } from "react-native-reanimated";
 
 const observer = new Observer(33.645, 72.9917, 0);
@@ -30,6 +31,7 @@ export default function FramingScreen() {
           <SkyCanvas catalog={catalog} eqjCamera={eqjCamera} fov={fov} />
         </View>
       </GestureDetector>
+      <PolarScopeButton />
     </View>
   );
 }
