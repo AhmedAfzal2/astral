@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import "../../global.css";
 
-import { loadStarCatalog } from "@/features/framing/starReader";
+import { loadStarCatalog } from "@/features/framing/catalog/starReader";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
