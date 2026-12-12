@@ -1,12 +1,30 @@
-import { Body, DefineStar, HourAngle, Observer } from "astronomy-engine";
+import { Body, DefineStar, HourAngle, MakeTime, Observer } from "astronomy-engine";
 
-// Hipparcos J2000 position of Polaris (HIP 11767)
-const POLARIS_RA_HOURS = 2 + 31 / 60 + 49.09 / 3600;
-const POLARIS_DEC_DEG = 89 + 15 / 60 + 50.79 / 3600;
-const POLARIS_DISTANCE_LY = 433;
+// Polaris (HIP 11767) from the Hipparcos catalogue: J2000 position and yearly proper motion
+const RA_HOURS = 2 + 31 / 60 + 49.09456 / 3600;
+const DEC_DEG = 89 + 15 / 60 + 50.7923 / 3600;
+const RA_MOTION_ARCSEC = 0.04448; // already multiplied by cos(dec), as catalogues list it
+const DEC_MOTION_ARCSEC = -0.01185;
+const DISTANCE_LY = 433;
 
-/** Hour angle of Polaris in hours (0 to 24) for this time and place. */
+/** The date as a decimal year, e.g. 2026.95. */
+export function decimalYear(date: Date): number {
+  return 2000 + MakeTime(date).tt / 365.25;
+}
+
+/**
+ * Hour angle of Polaris in hours (0 to 24) for this time and place.
+ * Proper motion is applied here because astronomy-engine stars don't move on their own;
+ * the library handles precession, nutation, aberration and sidereal time.
+ */
 export function polarisHourAngle(date: Date, observer: Observer): number {
-  DefineStar(Body.Star1, POLARIS_RA_HOURS, POLARIS_DEC_DEG, POLARIS_DISTANCE_LY);
+  const years = decimalYear(date) - 2000;
+  const raMotionDeg = RA_MOTION_ARCSEC / 3600 / Math.cos((DEC_DEG * Math.PI) / 180);
+  DefineStar(
+    Body.Star1,
+    RA_HOURS + (years * raMotionDeg) / 15,
+    DEC_DEG + (years * DEC_MOTION_ARCSEC) / 3600,
+    DISTANCE_LY,
+  );
   return HourAngle(Body.Star1, date, observer);
 }

@@ -8,11 +8,11 @@ import { Minus, Plus, type LucideIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
 import { PolarScopeView } from "../components/PolarScopeView";
-import { polarisHourAngle } from "../polaris";
-import { polarisClockReading, polarisViewAngle, type ScopeView } from "../reticle";
+import { MOUNTS, type Mount } from "../mounts";
+import { decimalYear, polarisHourAngle } from "../polaris";
+import { CLOCK_HOURS, polarisClockReading, polarisViewAngle } from "../reticle";
 
 const DIAL_STEP = 0.5;
-const CLOCK_HOURS = 12;
 
 const SWITCH_COLORS = {
   trackColor: { false: withAlpha("#FFFFFF", 0.2), true: palette.tide },
@@ -45,12 +45,20 @@ function StepButton({ icon: Icon, label, onPress }: { icon: LucideIcon; label: s
   );
 }
 
-function FlipRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+function MountChip({ mount, selected, onPress }: { mount: Mount; selected: boolean; onPress: () => void }) {
   return (
-    <View className="min-h-11 flex-row items-center justify-between">
-      <AppText>{label}</AppText>
-      <Switch {...SWITCH_COLORS} value={value} onValueChange={onChange} accessibilityLabel={`Flip ${label.toLowerCase()}`} />
-    </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className={`min-h-11 justify-center rounded-full border px-4 active:opacity-70 ${
+        selected ? "border-cream bg-cream" : "border-cream/25"
+      }`}
+    >
+      <AppText tone={selected ? "inverse" : "primary"} className="font-semibold">
+        {mount.name}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -69,12 +77,18 @@ export function PolarScopeScreen() {
   const { status, observer: location } = useObserverLocation();
   const now = useNow(1000);
   const [numberAtTop, setNumberAtTop] = useState(0);
-  const [view, setView] = useState<ScopeView>({ flipHorizontal: false, flipVertical: false });
+  const [mount, setMount] = useState<Mount>(MOUNTS[0]);
+  const [upsideDown, setUpsideDown] = useState(mount.upsideDown);
 
   const observer = useMemo(
     () => (location ? new Observer(location.latitude, location.longitude, location.height) : null),
     [location],
   );
+
+  const selectMount = (next: Mount) => {
+    setMount(next);
+    setUpsideDown(next.upsideDown);
+  };
 
   const turnDial = (direction: 1 | -1) =>
     setNumberAtTop((n) => (n + direction * DIAL_STEP + CLOCK_HOURS) % CLOCK_HOURS);
@@ -115,7 +129,7 @@ export function PolarScopeScreen() {
   }
 
   const hourAngle = polarisHourAngle(now, observer);
-  const viewAngle = polarisViewAngle(hourAngle, view);
+  const viewAngle = polarisViewAngle(hourAngle, upsideDown);
   const reading = polarisClockReading(viewAngle, numberAtTop);
 
   return (
@@ -126,7 +140,7 @@ export function PolarScopeScreen() {
     >
       {header}
       <View className="-mx-4">
-        <PolarScopeView size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} />
+        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={decimalYear(now)} />
       </View>
 
       <View className="py-2">
@@ -139,6 +153,22 @@ export function PolarScopeScreen() {
         <AppText variant="caption" tone="muted" className="mt-2">
           Hour angle of Polaris: {formatHourAngle(hourAngle)}
         </AppText>
+      </View>
+
+      <Divider />
+
+      <View className="gap-3 py-2">
+        <AppText variant="title">Mount</AppText>
+        <View className="flex-row flex-wrap gap-2">
+          {MOUNTS.map((option) => (
+            <MountChip
+              key={option.id}
+              mount={option}
+              selected={option.id === mount.id}
+              onPress={() => selectMount(option)}
+            />
+          ))}
+        </View>
       </View>
 
       <Divider />
@@ -161,19 +191,18 @@ export function PolarScopeScreen() {
 
       <Divider />
 
-      <View className="gap-1 py-2">
-        <AppText variant="title" className="mb-1">
-          Flip view
-        </AppText>
-        <FlipRow
-          label="Horizontally"
-          value={view.flipHorizontal}
-          onChange={(flipHorizontal) => setView((v) => ({ ...v, flipHorizontal }))}
-        />
-        <FlipRow
-          label="Vertically"
-          value={view.flipVertical}
-          onChange={(flipVertical) => setView((v) => ({ ...v, flipVertical }))}
+      <View className="flex-row items-center justify-between gap-4 py-2">
+        <View className="flex-1">
+          <AppText variant="title">Image upside down</AppText>
+          <AppText variant="caption" tone="faint" className="mt-1">
+            Set by the mount. Change it only if your scope shows the sky the other way up.
+          </AppText>
+        </View>
+        <Switch
+          {...SWITCH_COLORS}
+          value={upsideDown}
+          onValueChange={setUpsideDown}
+          accessibilityLabel="Image upside down"
         />
       </View>
     </ScrollView>

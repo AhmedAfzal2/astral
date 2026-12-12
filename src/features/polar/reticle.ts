@@ -1,19 +1,15 @@
-const CLOCK_HOURS = 12;
+export const CLOCK_HOURS = 12;
 const DEGREES_PER_CLOCK_HOUR = 360 / CLOCK_HOURS;
-
-export interface ScopeView {
-  flipHorizontal: boolean;
-  flipVertical: boolean;
-}
 
 const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
-/** Clockwise angle in degrees from the top of the view to Polaris, measured around the pole. */
-export function polarisViewAngle(hourAngle: number, view: ScopeView): number {
+/**
+ * Clockwise angle in degrees from the top of the view to Polaris, measured around the pole.
+ * A polar scope is straight-through, so it can only turn the image 180 degrees, never mirror it.
+ */
+export function polarisViewAngle(hourAngle: number, upsideDown: boolean): number {
   // stars turn counterclockwise around the north pole, 15 degrees per hour
-  let angle = -hourAngle * 15;
-  if (view.flipHorizontal) angle = -angle;
-  if (view.flipVertical) angle = 180 - angle;
+  const angle = -hourAngle * 15 + (upsideDown ? 180 : 0);
   return wrap(angle, 360);
 }
 
