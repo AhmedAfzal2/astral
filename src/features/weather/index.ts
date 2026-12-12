@@ -4,5 +4,7 @@
 export { TonightScreen } from "./tonight/TonightScreen";
 export { SkyPreviewScreen } from "./sky/SkyPreviewScreen";
 export { ForecastPreviewScreen } from "./dev/ForecastPreviewScreen";
+export { TargetsLabScreen } from "./dev/TargetsLabScreen";
 export { useWeatherPlace, type WeatherPlace } from "./location/useWeatherPlace";
 export { useNightForecasts, type NightForecast } from "./api";
+export * as targets from "./targets";
