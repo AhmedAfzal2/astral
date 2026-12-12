@@ -1,11 +1,11 @@
 import { Skia, SkPath } from "@shopify/react-native-skia";
 import { EqjCameraBasis, StarCatalog } from "../../types";
+import { MAX_FOV } from "../config";
 
 const TINT_COLORS = ["#9bb0ff", "#cad7ff", "#f8f7ff", "#ffe2a8", "#ffb27a"];
 
 // TODO: try to get actual number of max stars
 const DEG2RAD = Math.PI / 180;
-const MAX_FOV = 90;
 const MAX_STARS = 10000;
 
 // Reused across frames on the UI thread (only needed for constellation line endpoints)
@@ -37,6 +37,7 @@ interface ProjectionFrame {
   maxY: number;
   maxMag: number;
   radiusScale: number;
+  fov: number;
 }
 
 // Reused scratch output — zero heap allocations inside the 9,000-star loop
@@ -71,7 +72,11 @@ function projectStarWorklet(
   if (magMargin <= 0 && !isConstellation) return false;
 
   const zCam = vx * f.x + vy * f.y + vz * f.z;
-  if (zCam <= 0.5) return false;
+  const zCamCutoff = Math.max(
+    0.1,
+    Math.min(0.5, 0.5 - (frame.fov - 50) * 0.01),
+  );
+  if (zCam <= zCamCutoff) return false;
 
   const invZ = focalPx / zCam;
   const sx = cx + (vx * r.x + vy * r.y + vz * r.z) * invZ;
@@ -91,6 +96,8 @@ function projectStarWorklet(
 
   return true;
 }
+
+// TODO: reuse ski paths
 
 /**
  * Builds the star paths to draw on the canvas. Runs once every frame.
@@ -125,6 +132,7 @@ export function buildPathsWorklet(
     maxY: sHeight + 20,
     maxMag: getMagnitudeLimitWorklet(fov),
     radiusScale: 0.6 * Math.max(1, Math.min(1.5, 45 / fov)),
+    fov,
   };
 
   const starOut: ProjectedStar = { x: 0, y: 0, radius: -1 };
@@ -168,15 +176,8 @@ export function buildPathsWorklet(
     const bx = xsBuf[b];
     if (ax === ax && bx === bx) {
       // Fast NaN check (NaN !== NaN)
-      const ay = ysBuf[a];
-      const by = ysBuf[b];
-      if (
-        (ax >= -20 && ax <= frame.maxX && ay >= -20 && ay <= frame.maxY) ||
-        (bx >= -20 && bx <= frame.maxX && by >= -20 && by <= frame.maxY)
-      ) {
-        constellationBuilder.moveTo(ax, ay);
-        constellationBuilder.lineTo(bx, by);
-      }
+      constellationBuilder.moveTo(ax, ysBuf[a]);
+      constellationBuilder.lineTo(bx, ysBuf[b]);
     }
   }
 

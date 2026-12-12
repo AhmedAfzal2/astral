@@ -1,6 +1,7 @@
 import { Observer } from "astronomy-engine";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { cameraFromAzAltWorklet, cameraToJ2000Worklet } from "../utils/camera";
+import { useTimeSimulation } from "./useTimeSimulation";
 
 const INITIAL_AZ = 180;
 const INITIAL_ALT = 35;
@@ -16,6 +17,8 @@ export default function useCamera(observer: Observer) {
   const alt = useSharedValue(INITIAL_ALT);
   const fov = useSharedValue(INITIAL_FOV);
   const currentTime = useSharedValue(() => Date.now());
+
+  const timeSim = useTimeSimulation(currentTime, fov);
 
   const enuPanCamera = useDerivedValue(() =>
     cameraFromAzAltWorklet({ az: az.get(), alt: alt.get(), fov: fov.get() }),

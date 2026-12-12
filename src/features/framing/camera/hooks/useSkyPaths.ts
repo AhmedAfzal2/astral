@@ -1,5 +1,8 @@
+/* eslint-disable react-hooks/immutability */
+import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { EqjCameraBasis, StarCatalog } from "../../types";
 import { buildPathsWorklet } from "../utils/projection";
 
@@ -7,11 +10,26 @@ export function useSkyPaths(
   catalog: StarCatalog | null,
   eqjCamera: SharedValue<EqjCameraBasis>,
   fov: SharedValue<number>,
+  onFps?: (fps: number) => void,
 ) {
   const { width, height } = useWindowDimensions();
 
+  const fpsRef = useMemo(() => ({ count: 0, lastTime: 0 }), []);
+
   // Runs 100% on the UI thread whenever eqjCamera or fov changes
   const skyData = useDerivedValue(() => {
+    if (onFps) {
+      const now = performance.now();
+      if (fpsRef.lastTime === 0) fpsRef.lastTime = now;
+      fpsRef.count += 1;
+      const elapsed = now - fpsRef.lastTime;
+      if (elapsed >= 1000) {
+        const fps = Math.round((fpsRef.count * 1000) / elapsed);
+        fpsRef.count = 0;
+        fpsRef.lastTime = now;
+        scheduleOnRN(onFps, fps);
+      }
+    }
     return buildPathsWorklet(
       catalog,
       eqjCamera.value,
@@ -19,7 +37,7 @@ export function useSkyPaths(
       width,
       height,
     );
-  }, [catalog, width, height]);
+  }, [catalog, width, height, onFps]);
 
   // Individual DerivedValues so Skia <Path> components bind directly on the GPU/UI thread
   const constellationPath = useDerivedValue(

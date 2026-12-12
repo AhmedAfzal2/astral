@@ -4,8 +4,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import useCamera from "../camera/hooks/useCamera";
 import useCameraGestures from "../camera/hooks/useCameraGestures";
 import useStarCatalog from "../catalog/useStarCatalog";
-import { SkyCanvas } from "./StarCanvas";
-import { useSharedValue } from "react-native-reanimated";
+import { SkyCanvas } from "./SkyCanvas";
 
 const observer = new Observer(33.645, 72.9917, 0);
 
@@ -20,6 +19,7 @@ export default function FramingScreen() {
     az,
     alt,
     fov,
+    screenHeight: dims.height,
     screenWidth: dims.width,
   });
 
