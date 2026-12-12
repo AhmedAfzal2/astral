@@ -8,7 +8,7 @@ import { Minus, Plus, type LucideIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
 import { PolarScopeView } from "../components/PolarScopeView";
-import { MOUNTS, type Mount } from "../mounts";
+import { loadMount, MOUNTS, saveMount, type Mount } from "../mounts";
 import { decimalYear, polarisHourAngle } from "../polaris";
 import { CLOCK_HOURS, polarisClockReading, polarisViewAngle } from "../reticle";
 
@@ -77,7 +77,7 @@ export function PolarScopeScreen() {
   const { status, observer: location } = useObserverLocation();
   const now = useNow(1000);
   const [numberAtTop, setNumberAtTop] = useState(0);
-  const [mount, setMount] = useState<Mount>(MOUNTS[0]);
+  const [mount, setMount] = useState<Mount>(loadMount);
   const [upsideDown, setUpsideDown] = useState(mount.upsideDown);
 
   const observer = useMemo(
@@ -88,6 +88,7 @@ export function PolarScopeScreen() {
   const selectMount = (next: Mount) => {
     setMount(next);
     setUpsideDown(next.upsideDown);
+    saveMount(next);
   };
 
   const turnDial = (direction: 1 | -1) =>
@@ -128,6 +129,7 @@ export function PolarScopeScreen() {
     );
   }
 
+  const year = decimalYear(now);
   const hourAngle = polarisHourAngle(now, observer);
   const viewAngle = polarisViewAngle(hourAngle, upsideDown);
   const reading = polarisClockReading(viewAngle, numberAtTop);
@@ -140,7 +142,7 @@ export function PolarScopeScreen() {
     >
       {header}
       <View className="-mx-4">
-        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={decimalYear(now)} />
+        <PolarScopeView reticle={mount.reticle} size={width} numberAtTop={numberAtTop} polarisAngle={viewAngle} year={year} />
       </View>
 
       <View className="py-2">
@@ -150,6 +152,7 @@ export function PolarScopeScreen() {
         <AppText variant="display" className="mt-2">
           {formatClock(reading)}
         </AppText>
+        {mount.ringFor && <AppText className="mt-1">{mount.ringFor(year)}</AppText>}
         <AppText variant="caption" tone="muted" className="mt-2">
           Hour angle of Polaris: {formatHourAngle(hourAngle)}
         </AppText>
