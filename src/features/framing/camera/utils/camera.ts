@@ -112,3 +112,13 @@ export function cameraFromAzAltWorklet(camera: PanCamera): EnuCameraBasis {
     u: { east: -sinAlt * sinAz, north: -sinAlt * cosAz, up: cosAlt },
   };
 }
+
+export function azAltFromCameraWorklet({ f }: EnuCameraBasis): {
+  az: number;
+  alt: number;
+} {
+  "worklet";
+  const az = (Math.atan2(f.east, f.north) / DEG2RAD + 360) % 360;
+  const alt = Math.asin(Math.max(-1, Math.min(1, f.up))) / DEG2RAD;
+  return { az, alt };
+}

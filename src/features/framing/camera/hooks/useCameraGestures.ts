@@ -5,7 +5,6 @@ import {
   useSimultaneousGestures,
 } from "react-native-gesture-handler";
 import { SharedValue, useSharedValue } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
 import { MAX_FOV, MIN_FOV } from "../config";
 
 interface CameraGesturesProps {
@@ -36,7 +35,7 @@ export default function useCameraGestures({
     onActivate: () => {
       "worklet";
       isPanning.set(true);
-      if (onManualPanStart) scheduleOnRN(onManualPanStart);
+      onManualPanStart?.();
     },
     onUpdate: (e) => {
       "worklet";

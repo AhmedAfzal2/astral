@@ -21,11 +21,6 @@ export interface Paths {
   constellationPath: SkPath;
 }
 
-interface PrevPaths {
-  prevFrame: Paths | null;
-  prevPrevFrame: Paths | null;
-}
-
 export default function useSkyPaths(
   catalog: StarCatalog | null,
   eqjCamera: SharedValue<EqjCameraBasis>,
@@ -46,11 +41,6 @@ export default function useSkyPaths(
     };
   }, []);
 
-  // to dispose of older build paths
-  const prevPaths: PrevPaths = useMemo(() => {
-    return { prevFrame: null, prevPrevFrame: null };
-  }, []);
-
   // Runs on the UI thread whenever eqjCamera or fov changes
   const skyData = useDerivedValue(() => {
     if (onFps) {
@@ -66,7 +56,7 @@ export default function useSkyPaths(
       }
     }
 
-    const newPaths = buildPathsWorklet(
+    return buildPathsWorklet(
       catalog,
       eqjCamera.value,
       fov.value,
@@ -74,18 +64,6 @@ export default function useSkyPaths(
       height,
       scratch,
     );
-
-    // dispose of paths build two frames ago
-    if (prevPaths.prevPrevFrame) {
-      prevPaths.prevPrevFrame.constellationPath.dispose();
-      for (let i = 0; i < prevPaths.prevPrevFrame.starPaths.length; i++)
-        prevPaths.prevPrevFrame.starPaths[i].dispose();
-    }
-
-    prevPaths.prevPrevFrame = prevPaths.prevFrame;
-    prevPaths.prevFrame = newPaths;
-
-    return newPaths;
   }, [catalog, width, height, onFps]);
 
   // Individual DerivedValues so Skia <Path> components bind directly on the GPU/UI thread

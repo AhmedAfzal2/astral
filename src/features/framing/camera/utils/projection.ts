@@ -1,4 +1,3 @@
-import { Skia } from "@shopify/react-native-skia";
 import { StarCatalog } from "../../catalog/starReader";
 import { MAX_FOV } from "../config";
 import { Paths, ScratchPaths } from "../hooks/useSkyPaths";
@@ -97,7 +96,10 @@ export function buildPathsWorklet(
   constellationBuilder.reset();
 
   if (!catalog || sWidth <= 0 || sHeight <= 0)
-    return { starPaths: [], constellationPath: Skia.Path.Make() };
+    return {
+      starPaths: starBuilders.map((b) => b.build()),
+      constellationPath: constellationBuilder.build(),
+    };
 
   const { easts, norths, ups } = catalog.skyVectors;
   const total = easts.length;
