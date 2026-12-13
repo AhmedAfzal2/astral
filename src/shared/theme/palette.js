@@ -16,6 +16,7 @@ const palette = {
   deep: "#0D2944", // sky, illustration
   tide: "#12506F", // fills, selected states, sky
   cream: "#EBDFB7", // text, icons, primary highlight
+  white: "#FFFFFF", // community text
   maroon: "#5D0205", // restricted, see above
   go: "#8FB39A",
   maybe: "#D9A441",

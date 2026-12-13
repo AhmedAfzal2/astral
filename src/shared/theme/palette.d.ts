@@ -4,6 +4,7 @@ export declare const palette: {
   readonly deep: string;
   readonly tide: string;
   readonly cream: string;
+  readonly white: string;
   readonly maroon: string;
   readonly go: string;
   readonly maybe: string;
