@@ -11,6 +11,8 @@ export type TargetNight = {
   /** Highest point while the sky is dark (or during the night, if it never gets fully dark). */
   peakAlt: number;
   peakTime: Date | null;
+  /** Per grid step: dark enough and above `minAlt` (used to match weather hours). */
+  usable: boolean[];
   /** Hours the target is above `minAlt` while the sky is dark enough for it. */
   usableHours: number;
   /** First and last moment above `minAlt` in the dark (null if never). */
@@ -31,6 +33,8 @@ export type VisibilityOptions = {
    * Planets and the Moon are bright, so −6 (end of civil twilight) is enough.
    */
   maxSunAlt?: number;
+  /** Ignore the part of the night before this moment (tonight "from now on"). */
+  from?: Date;
 };
 
 const PLANET_BODIES = {
@@ -61,11 +65,13 @@ export function targetNight(target: Target, grid: NightGrid, options: Visibility
   // "Dark enough" steps; if the Sun never gets that low (summer far north), use the darkest part.
   const darkest = Math.min(...grid.sunAlt);
   const darkLimit = darkest < maxSunAlt ? maxSunAlt : darkest + 1;
-  const dark = grid.sunAlt.map((s) => s <= darkLimit);
+  const fromMs = options.from?.getTime() ?? -Infinity;
+  const dark = grid.sunAlt.map((s, i) => s <= darkLimit && grid.times[i].getTime() >= fromMs);
 
   let peakAlt = -90;
   let peakIndex = -1;
   let usableSteps = 0;
+  const usable = alt.map(() => false);
   let first = -1;
   let last = -1;
   alt.forEach((a, i) => {
@@ -75,6 +81,7 @@ export function targetNight(target: Target, grid: NightGrid, options: Visibility
       peakIndex = i;
     }
     if (a >= minAlt) {
+      usable[i] = true;
       usableSteps++;
       if (first < 0) first = i;
       last = i;
@@ -85,6 +92,7 @@ export function targetNight(target: Target, grid: NightGrid, options: Visibility
   const isMoon = isPlanet(target) && target.body === "Moon";
   return {
     alt,
+    usable,
     peakAlt,
     peakTime: peakIndex >= 0 ? grid.times[peakIndex] : null,
     usableHours: (usableSteps * grid.stepMinutes) / 60,

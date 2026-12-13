@@ -1,12 +1,16 @@
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import type { SelectedTarget } from "@/shared/target";
 import { AppText, Card } from "@/shared/ui";
 
 import type { NightForecast } from "../api";
 import type { WeatherPlace } from "../location/useWeatherPlace";
 import { SkyHeader } from "../sky";
+import { type TargetScore, uniqueByName, useTargetScores } from "../targets/score";
+import { BestTargetsCard } from "./components/BestTargetsCard";
+import { YourTargetCard } from "./components/YourTargetCard";
 import { ForecastStatus } from "./components/ForecastStatus";
 import { HeaderGreeting } from "./components/HeaderGreeting";
 import { HourDetail } from "./components/HourDetail";
@@ -15,7 +19,7 @@ import { NightPicker } from "./components/NightPicker";
 import { Prediction } from "./components/Prediction";
 import { WhyPanel } from "./components/WhyPanel";
 import { liveNight, VERDICT_STYLE } from "./forecastView";
-import type { NightRef } from "./nights";
+import { nightLabel, type NightRef } from "./nights";
 
 export type TonightViewProps = {
   place: WeatherPlace;
@@ -26,13 +30,32 @@ export type TonightViewProps = {
   skyDate?: Date;
   /** Opens the place picker (tap on the location). */
   onChoosePlace?: () => void;
+  /** The app-wide chosen target (shared/target), or null. */
+  target?: SelectedTarget | null;
+  /** Opens the target chooser for this night. */
+  onChooseTarget?: (night: string) => void;
+  /** A target was tapped in "Best targets". */
+  onPickTarget?: (score: TargetScore) => void;
 };
+
+/** How many targets "Best targets" shows. */
+const BEST_COUNT = 5;
 
 /**
  * Weather tab layout. Only shows what it's given (no loading or GPS inside),
  * so the same view runs with live data or with sample data in the dev preview.
  */
-export function TonightView({ place, now, nights, forecasts, skyDate, onChoosePlace }: TonightViewProps) {
+export function TonightView({
+  place,
+  now,
+  nights,
+  forecasts,
+  skyDate,
+  onChoosePlace,
+  target = null,
+  onChooseTarget,
+  onPickTarget,
+}: TonightViewProps) {
   const [selectedNight, setSelectedNight] = useState(0);
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
 
@@ -43,6 +66,17 @@ export function TonightView({ place, now, nights, forecasts, skyDate, onChoosePl
   const tonightVerdict = forecasts[0]?.data ? liveNight(forecasts[0].data, true, now).forecast.summary.verdict : undefined;
   const hour = forecast?.hours.find((h) => h.time === selectedHour) ?? null;
   const waiting = place.status === "locating" || !!current?.isLoading;
+
+  // Targets: pure astronomy (works offline), plus clouds when the forecast is loaded.
+  const night = nights[selectedNight];
+  const nightName = selectedNight === 0 ? "tonight" : nightLabel(night);
+  const scores = useTargetScores(
+    { night: night.iso, latitude: place.latitude, longitude: place.longitude, elevation: place.elevation },
+    current?.data,
+    selectedNight === 0 ? now : undefined,
+  );
+  const best = useMemo(() => uniqueByName(scores).slice(0, BEST_COUNT), [scores]);
+  const mine = target ? (scores.find((s) => s.target.id === target.id) ?? null) : null;
 
   const selectNight = (i: number) => {
     setSelectedNight(i);
@@ -104,18 +138,27 @@ export function TonightView({ place, now, nights, forecasts, skyDate, onChoosePl
                 {hour && <HourDetail forecast={forecast} hour={hour} onClose={() => setSelectedHour(null)} />}
                 <WhyPanel forecast={forecast} />
               </Card>
+            </>
+          )}
 
-              <Card>
-                <AppText variant="caption" tone="faint">
-                  Your target
-                </AppText>
-                <AppText variant="heading" className="mt-1">
-                  Choose a target
-                </AppText>
-                <AppText variant="caption" tone="faint" className="mt-1">
-                  Target picking arrives in step 4.
-                </AppText>
-              </Card>
+          {place.status !== "locating" && (
+            <>
+              <YourTargetCard
+                target={target}
+                score={mine}
+                nightName={nightName}
+                onChoose={onChooseTarget && (() => onChooseTarget(night.iso))}
+              />
+              {onPickTarget && (
+                <BestTargetsCard
+                  scores={best}
+                  selectedId={target?.id ?? null}
+                  nightName={nightName}
+                  hasForecast={!!current?.data}
+                  onPick={onPickTarget}
+                  onSeeAll={onChooseTarget && (() => onChooseTarget(night.iso))}
+                />
+              )}
             </>
           )}
 

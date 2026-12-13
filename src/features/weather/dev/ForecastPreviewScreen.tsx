@@ -1,4 +1,9 @@
+import { useState } from "react";
+
+import type { SelectedTarget } from "@/shared/target";
+
 import { WEATHER_CONFIG } from "../config";
+import { toSelected } from "../targets/catalog/toSelected";
 import type { NightForecast } from "../api";
 import { upcomingNights } from "../tonight/nights";
 import { TonightView } from "../tonight/TonightView";
@@ -7,6 +12,8 @@ import { makeSampleForecast } from "./sampleForecast";
 /** DEV ONLY: the Weather tab with sample data, no weather API needed. */
 export function ForecastPreviewScreen() {
   const { latitude, longitude, elevation } = WEATHER_CONFIG.fallbackPlace;
+  // Local only, so trying things here doesn't change your real target.
+  const [target, setTarget] = useState<SelectedTarget | null>(null);
   const now = new Date();
   const nights = upcomingNights(now, longitude, 3);
   const forecasts: NightForecast[] = nights.map((n, i) => ({
@@ -24,6 +31,8 @@ export function ForecastPreviewScreen() {
       now={now}
       nights={nights}
       forecasts={forecasts}
+      target={target}
+      onPickTarget={(s) => setTarget({ ...toSelected(s.target), chosenAt: Date.now() })}
     />
   );
 }
