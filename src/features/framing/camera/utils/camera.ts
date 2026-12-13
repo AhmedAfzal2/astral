@@ -1,4 +1,4 @@
-import { EnuCameraBasis, EqjCameraBasis, PanCamera, Vec3 } from "../../types";
+import { EnuCameraBasis, EqjCameraBasis, PanCamera, Vec3 } from "../types";
 
 const DEG2RAD = Math.PI / 180;
 

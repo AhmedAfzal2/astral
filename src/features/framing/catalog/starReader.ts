@@ -1,6 +1,22 @@
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
-import { SkyVectors, StarCatalog } from "../types";
+
+export interface SkyVectors {
+  easts: Float32Array;
+  norths: Float32Array;
+  ups: Float32Array;
+}
+
+export interface StarCatalog {
+  count: number;
+  skyVectors: SkyVectors;
+  mags: Float32Array;
+  hips: Uint32Array; // 0 = no HIP id
+  tints: Uint8Array; // 0..4
+  lines: Uint16Array; // idxA, idxB...
+  isConstellationStar: Uint8Array;
+  getName: (index: number) => string;
+}
 
 // Converts RA/Dec (radians) to J2000 equatorial vectors once at startup
 function buildJ2000Vectors(ras: Float32Array, decs: Float32Array): SkyVectors {

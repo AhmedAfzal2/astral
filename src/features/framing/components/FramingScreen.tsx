@@ -6,7 +6,6 @@ import useCameraGestures from "../camera/hooks/useCameraGestures";
 import useStarCatalog from "../catalog/useStarCatalog";
 import { SkyCanvas } from "./SkyCanvas";
 import { PolarScopeButton } from "@/features/polar";
-import { useSharedValue } from "react-native-reanimated";
 
 const observer = new Observer(33.645, 72.9917, 0);
 

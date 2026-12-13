@@ -3,8 +3,9 @@ import { Canvas, Path } from "@shopify/react-native-skia";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SharedValue } from "react-native-reanimated";
-import { useSkyPaths } from "../camera/hooks/useSkyPaths";
-import { EqjCameraBasis, StarCatalog } from "../types";
+import useSkyPaths from "../camera/hooks/useSkyPaths";
+import { EqjCameraBasis } from "../camera/types";
+import { StarCatalog } from "../catalog/starReader";
 
 const TINT_COLORS = ["#9bb0ff", "#cad7ff", "#f8f7ff", "#ffe2a8", "#ffb27a"];
 

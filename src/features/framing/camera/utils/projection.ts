@@ -1,8 +1,8 @@
-import { Skia, SkPath } from "@shopify/react-native-skia";
-import { EqjCameraBasis, StarCatalog } from "../../types";
+import { Skia } from "@shopify/react-native-skia";
+import { StarCatalog } from "../../catalog/starReader";
 import { MAX_FOV } from "../config";
-
-const TINT_COLORS = ["#9bb0ff", "#cad7ff", "#f8f7ff", "#ffe2a8", "#ffb27a"];
+import { Paths, ScratchPaths } from "../hooks/useSkyPaths";
+import { EqjCameraBasis, ProjectedStar } from "../types";
 
 // TODO: try to get actual number of max stars
 const DEG2RAD = Math.PI / 180;
@@ -11,19 +11,6 @@ const MAX_STARS = 10000;
 // Reused across frames on the UI thread (only needed for constellation line endpoints)
 const xsBuf = new Float32Array(MAX_STARS);
 const ysBuf = new Float32Array(MAX_STARS);
-
-export interface LabelStar {
-  index: number;
-  x: number;
-  y: number;
-  text: string;
-}
-
-export interface Paths {
-  starPaths: SkPath[];
-  constellationPath: SkPath;
-  labelStars: LabelStar[];
-}
 
 // Created ONCE per frame (not per star) — keeps helper signatures to 3 args
 interface ProjectionFrame {
@@ -38,13 +25,6 @@ interface ProjectionFrame {
   maxMag: number;
   radiusScale: number;
   fov: number;
-}
-
-// Reused scratch output — zero heap allocations inside the 9,000-star loop
-interface ProjectedStar {
-  x: number;
-  y: number;
-  radius: number; // -1 if off-screen or too dim to draw as a dot
 }
 
 function getMagnitudeLimitWorklet(fovDeg: number): number {
@@ -97,7 +77,7 @@ function projectStarWorklet(
   return true;
 }
 
-// TODO: reuse ski paths
+// TODO: reuse skia paths
 
 /**
  * Builds the star paths to draw on the canvas. Runs once every frame.
@@ -108,13 +88,16 @@ export function buildPathsWorklet(
   fov: number,
   sWidth: number,
   sHeight: number,
+  scratch: ScratchPaths,
 ): Paths {
   "worklet";
-  const starBuilders = TINT_COLORS.map(() => Skia.PathBuilder.Make());
-  const labelStars: LabelStar[] = [];
+  const { starBuilders, constellationBuilder, starOut } = scratch;
+
+  for (let t = 0; t < starBuilders.length; t++) starBuilders[t].reset();
+  constellationBuilder.reset();
 
   if (!catalog || sWidth <= 0 || sHeight <= 0)
-    return { starPaths: [], constellationPath: Skia.Path.Make(), labelStars };
+    return { starPaths: [], constellationPath: Skia.Path.Make() };
 
   const { easts, norths, ups } = catalog.skyVectors;
   const total = easts.length;
@@ -134,8 +117,6 @@ export function buildPathsWorklet(
     radiusScale: 0.6 * Math.max(1, Math.min(1.5, 45 / fov)),
     fov,
   };
-
-  const starOut: ProjectedStar = { x: 0, y: 0, radius: -1 };
 
   for (let i = 0; i < total; i++) {
     const isConstellation = catalog.isConstellationStar[i] === 1;
@@ -168,7 +149,6 @@ export function buildPathsWorklet(
 
   // Draw constellation segments using xsBuf / ysBuf
   const lines = catalog.lines;
-  const constellationBuilder = Skia.PathBuilder.Make();
   for (let j = 0; j < lines.length; j += 2) {
     const a = lines[j];
     const b = lines[j + 1];
@@ -184,6 +164,5 @@ export function buildPathsWorklet(
   return {
     starPaths: starBuilders.map((b) => b.build()),
     constellationPath: constellationBuilder.build(),
-    labelStars,
   };
 }

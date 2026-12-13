@@ -1,12 +1,32 @@
 /* eslint-disable react-hooks/immutability */
+// This file is very optimized so the code is confusing and unreadable
+import { Skia, SkPath, SkPathBuilder } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { EqjCameraBasis, StarCatalog } from "../../types";
+import { StarCatalog } from "../../catalog/starReader";
+import { TINT_COLORS } from "../config";
+import { EqjCameraBasis, ProjectedStar } from "../types";
 import { buildPathsWorklet } from "../utils/projection";
 
-export function useSkyPaths(
+export interface ScratchPaths {
+  starBuilders: SkPathBuilder[];
+  constellationBuilder: SkPathBuilder;
+  starOut: ProjectedStar;
+}
+
+export interface Paths {
+  starPaths: SkPath[];
+  constellationPath: SkPath;
+}
+
+interface PrevPaths {
+  prevFrame: Paths | null;
+  prevPrevFrame: Paths | null;
+}
+
+export default function useSkyPaths(
   catalog: StarCatalog | null,
   eqjCamera: SharedValue<EqjCameraBasis>,
   fov: SharedValue<number>,
@@ -14,9 +34,24 @@ export function useSkyPaths(
 ) {
   const { width, height } = useWindowDimensions();
 
+  // part of an fps counter for debugging
   const fpsRef = useMemo(() => ({ count: 0, lastTime: 0 }), []);
 
-  // Runs 100% on the UI thread whenever eqjCamera or fov changes
+  // to avoid reallocating builders every frame
+  const scratch = useMemo(() => {
+    return {
+      starBuilders: TINT_COLORS.map(() => Skia.PathBuilder.Make()),
+      constellationBuilder: Skia.PathBuilder.Make(),
+      starOut: { x: 0, y: 0, radius: -1 } as ProjectedStar,
+    };
+  }, []);
+
+  // to dispose of older build paths
+  const prevPaths: PrevPaths = useMemo(() => {
+    return { prevFrame: null, prevPrevFrame: null };
+  }, []);
+
+  // Runs on the UI thread whenever eqjCamera or fov changes
   const skyData = useDerivedValue(() => {
     if (onFps) {
       const now = performance.now();
@@ -30,13 +65,27 @@ export function useSkyPaths(
         scheduleOnRN(onFps, fps);
       }
     }
-    return buildPathsWorklet(
+
+    const newPaths = buildPathsWorklet(
       catalog,
       eqjCamera.value,
       fov.value,
       width,
       height,
+      scratch,
     );
+
+    // dispose of paths build two frames ago
+    if (prevPaths.prevPrevFrame) {
+      prevPaths.prevPrevFrame.constellationPath.dispose();
+      for (let i = 0; i < prevPaths.prevPrevFrame.starPaths.length; i++)
+        prevPaths.prevPrevFrame.starPaths[i].dispose();
+    }
+
+    prevPaths.prevPrevFrame = prevPaths.prevFrame;
+    prevPaths.prevFrame = newPaths;
+
+    return newPaths;
   }, [catalog, width, height, onFps]);
 
   // Individual DerivedValues so Skia <Path> components bind directly on the GPU/UI thread
