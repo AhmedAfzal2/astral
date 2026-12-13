@@ -19,24 +19,17 @@ export function WhyPanel({ forecast }: { forecast: Forecast }) {
   const Icon = open ? ChevronUp : ChevronDown;
 
   return (
-    <View
-      className="mt-3 border-t pt-1"
-      style={{ borderTopColor: withAlpha(palette.cream, 0.1) }}
-    >
+    <View className="mt-3 border-t pt-1" style={{ borderTopColor: withAlpha(palette.cream, 0.1) }}>
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="min-h-11 flex-row items-center justify-between active:opacity-60"
+        className="min-h-12 flex-row items-center justify-between active:opacity-60"
       >
-        <AppText
-          variant="body"
-          tone={open ? "primary" : "muted"}
-          className={open ? "font-semibold" : ""}
-        >
+        <AppText variant="body" tone={open ? "primary" : "muted"} className="font-semibold">
           Why this rating?
         </AppText>
-        <Icon size={18} color={withAlpha(palette.cream, 0.6)} />
+        <Icon size={22} color={withAlpha(palette.cream, 0.6)} />
       </Pressable>
       {open && <Details forecast={forecast} />}
     </View>
@@ -58,52 +51,32 @@ function Details({ forecast }: { forecast: Forecast }) {
       {rows.map((r) => {
         const color = r.isMainLimit ? palette.maybe : palette.cream;
         return (
-          <View key={r.key} className="flex-row items-center gap-3 py-1">
-            <AppText variant="caption" tone="muted" className="w-24">
+          <View key={r.key} className="flex-row items-center gap-3 py-1.5">
+            <AppText variant="caption" tone="muted" className="w-28">
               {r.label}
             </AppText>
-            <View
-              className="h-1.5 flex-1 overflow-hidden rounded-full"
-              style={{ backgroundColor: withAlpha(palette.cream, 0.1) }}
-            >
-              <View
-                className="h-full rounded-full"
-                style={{
-                  width: `${Math.round((r.value ?? 0) * 100)}%`,
-                  backgroundColor: color,
-                }}
-              />
+            <View className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: withAlpha(palette.cream, 0.1) }}>
+              <View className="h-full rounded-full" style={{ width: `${Math.round((r.value ?? 0) * 100)}%`, backgroundColor: color }} />
             </View>
-            <AppText
-              variant="caption"
-              className="w-20 text-right"
-              style={{ color: r.isMainLimit ? palette.maybe : undefined }}
-              tone="muted"
-            >
+            <AppText variant="caption" className="w-24 text-right" style={{ color: r.isMainLimit ? palette.maybe : undefined }} tone="muted">
               {r.isMainLimit ? "main limit" : r.word}
             </AppText>
           </View>
         );
       })}
 
-      <AppText variant="caption" tone="muted" className="mt-2 leading-5">
+      <AppText variant="caption" tone="muted" className="mt-2 leading-6">
         {summary.headline}
         {reason ? ` ${reason}.` : ""}
       </AppText>
-      <AppText variant="caption" tone="muted" className="mt-2 leading-5">
-        How sure:{" "}
-        <AppText variant="caption" className="font-bold">
-          {sure}
-        </AppText>
+      <AppText variant="caption" tone="muted" className="mt-2 leading-6">
+        How sure: <AppText variant="caption" className="font-bold">{sure}</AppText>
       </AppText>
-      <AppText variant="caption" tone="faint" className="mt-2 leading-5">
-        Sources:{" "}
-        {sources
-          .map((s) => `${s.name}${s.ok ? "" : " (unavailable)"}`)
-          .join(", ")}
+      <AppText variant="caption" tone="faint" className="mt-2 leading-6">
+        Sources: {sources.map((s) => `${s.name}${s.ok ? "" : " (unavailable)"}`).join(", ")}
       </AppText>
       {credits.length > 0 && (
-        <AppText variant="caption" tone="faint" className="mt-1 leading-5">
+        <AppText variant="caption" tone="faint" className="mt-1 leading-6">
           {credits.join(" · ")}
         </AppText>
       )}

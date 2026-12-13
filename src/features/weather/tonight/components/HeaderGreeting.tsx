@@ -1,4 +1,4 @@
-import { MapPin, RefreshCw } from "lucide-react-native";
+import { ChevronDown, MapPin, RefreshCw } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +14,8 @@ type Props = {
   now: Date;
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Tap on the place opens the place picker. */
+  onChoosePlace?: () => void;
 };
 
 function placeTitle(place: WeatherPlace): string {
@@ -23,50 +25,45 @@ function placeTitle(place: WeatherPlace): string {
 }
 
 /** Top of the header: pin beside place name + exact coordinates, refresh, greeting. */
-export function HeaderGreeting({
-  place,
-  now,
-  onRefresh,
-  refreshing = false,
-}: Props) {
+export function HeaderGreeting({ place, now, onRefresh, refreshing = false, onChoosePlace }: Props) {
   const insets = useSafeAreaInsets();
-  const day = now.toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-  const accuracy =
-    place.accuracyM != null ? ` · ±${Math.round(place.accuracyM)} m` : "";
+  const day = now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const accuracy = place.accuracyM != null ? ` · ±${Math.round(place.accuracyM)} m` : "";
   const second =
     place.status === "gps"
       ? `${coords(place.latitude, place.longitude)}${accuracy}`
-      : place.status === "default"
-        ? "Location off: using the default place"
-        : " ";
+      : place.status === "chosen"
+        ? `${coords(place.latitude, place.longitude)} · chosen place`
+        : place.status === "default"
+          ? "Location off: tap to choose a place"
+          : " ";
 
   return (
     <View className="px-6" style={{ paddingTop: insets.top + 10 }}>
       <View className="flex-row items-center">
-        {/* The pin is as tall as both lines, so it lines up with the name and coordinates. */}
-        <View
-          className="flex-1 flex-row items-center gap-3"
-          accessible
-          accessibilityLabel={`Location: ${placeTitle(place)}`}
+        {/* The pin is as tall as both lines, so it lines up with the name and coordinates.
+            The whole block is one button that opens the place picker. */}
+        <Pressable
+          onPress={onChoosePlace}
+          disabled={!onChoosePlace}
+          className="flex-1 flex-row items-center gap-3 active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={`Location: ${placeTitle(place)}. Tap to choose another place`}
+          hitSlop={8}
         >
-          <MapPin size={34} color={palette.cream} strokeWidth={1.8} />
+          <MapPin size={40} color={palette.cream} strokeWidth={1.8} />
           <View className="flex-1">
-            <AppText
-              variant="title"
-              className="text-[17px] leading-6"
-              numberOfLines={1}
-            >
-              {placeTitle(place)}
-            </AppText>
+            <View className="flex-row items-center gap-1">
+              <AppText variant="heading" className="flex-shrink" numberOfLines={1}>
+                {placeTitle(place)}
+              </AppText>
+              {onChoosePlace && <ChevronDown size={22} color={palette.cream} opacity={0.8} />}
+            </View>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
               {second}
             </AppText>
           </View>
-        </View>
+        </Pressable>
         {onRefresh && (
           <Pressable
             onPress={onRefresh}
@@ -74,17 +71,13 @@ export function HeaderGreeting({
             accessibilityRole="button"
             accessibilityLabel="Refresh forecast"
             hitSlop={14}
-            className="ml-3 h-10 w-10 items-center justify-center rounded-full bg-ink/50 active:opacity-60"
+            className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-ink/50 active:opacity-60"
           >
-            <RefreshCw
-              size={18}
-              color={palette.cream}
-              opacity={refreshing ? 0.35 : 0.9}
-            />
+            <RefreshCw size={22} color={palette.cream} opacity={refreshing ? 0.35 : 0.9} />
           </Pressable>
         )}
       </View>
-      <AppText variant="caption" tone="muted" className="mt-4">
+      <AppText variant="body" tone="muted" className="mt-4">
         {greetingFor(now)} · {day}
       </AppText>
     </View>

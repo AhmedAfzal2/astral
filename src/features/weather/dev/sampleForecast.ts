@@ -50,15 +50,22 @@ export function makeSampleForecast(night: string, lat: number, lon: number, clou
     };
   });
 
-  // Best 3-hour window among dark hours, the same idea as the API.
+  // Chance a 3-hour window starting at each hour stays usable (only where all 3 are dark),
+  // then the best window, the same idea as the API.
+  hours.forEach((h, i) => {
+    const span = hours.slice(i, i + 3);
+    if (span.length === 3 && span.every((x) => x.dark)) {
+      h.p_window = Math.min(1, span.reduce((a, x) => a * x.p_usable, 1) ** (1 / 1.5));
+    }
+  });
   let best: Forecast["summary"]["best_window"] = null;
   for (let i = 0; i + 3 <= hours.length; i++) {
     const span = hours.slice(i, i + 3);
-    if (!span.every((h) => h.dark)) continue;
-    const p = span.reduce((a, h) => a * h.p_usable, 1) ** (1 / 1.5);
+    const p = span[0].p_window;
+    if (p == null) continue;
     const q = span.reduce((a, h) => a + (h.quality ?? 0), 0) / 3;
     if (!best || p * q > best.p_usable_window * best.quality) {
-      best = { start: span[0].time, end: new Date(Date.parse(span[2].time) + 3_600_000).toISOString(), hours: 3, p_usable_window: Math.min(1, p), quality: q };
+      best = { start: span[0].time, end: new Date(Date.parse(span[2].time) + 3_600_000).toISOString(), hours: 3, p_usable_window: p, quality: q };
     }
   }
   const p = best?.p_usable_window ?? 0;

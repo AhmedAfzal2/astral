@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 
 import { WEATHER_CONFIG } from "../config";
+import { usePlaceStore, usePlaceStoreReady } from "./placeStore";
 
 export type WeatherPlace = {
   latitude: number;
@@ -13,9 +14,12 @@ export type WeatherPlace = {
   accuracyM: number | null;
   /**
    * "locating": still waiting for the phone (fallback shown meanwhile).
-   * "gps": a real position. "default": no position available, fallback in use.
+   * "gps": the phone's real position. "chosen": a place the user picked.
+   * "default": no position available, fallback in use.
    */
-  status: "locating" | "gps" | "default";
+  status: "locating" | "gps" | "chosen" | "default";
+  /** Region and country of a chosen place, e.g. "Gilgit-Baltistan, Pakistan". */
+  detail?: string | null;
 };
 
 const FALLBACK = {
@@ -44,11 +48,33 @@ async function placeName(latitude: number, longitude: number): Promise<string | 
 }
 
 /**
- * The place the weather screen is about, as precise as the phone allows.
+ * The place the weather screen is about: the place the user chose, or else the phone's
+ * own location (the default).
+ */
+export function useWeatherPlace(): WeatherPlace {
+  const gps = usePhonePlace();
+  const chosen = usePlaceStore((s) => s.chosen);
+  const hydrated = usePlaceStoreReady();
+  // Until the saved choice is read (a few ms), don't start a download for the wrong place.
+  if (!hydrated) return { ...gps, status: "locating" };
+  if (!chosen) return gps;
+  return {
+    latitude: chosen.latitude,
+    longitude: chosen.longitude,
+    elevation: chosen.elevation ?? 0,
+    name: chosen.name,
+    detail: chosen.detail,
+    accuracyM: null,
+    status: "chosen",
+  };
+}
+
+/**
+ * The phone's own position, as precise as the phone allows.
  * Never blocks the UI: the fallback is shown at once, then the phone's last known
  * position, then a fresh high-accuracy fix.
  */
-export function useWeatherPlace(): WeatherPlace {
+export function usePhonePlace(): WeatherPlace {
   const [place, setPlace] = useState<WeatherPlace>({ ...FALLBACK, status: "locating" });
 
   useEffect(() => {

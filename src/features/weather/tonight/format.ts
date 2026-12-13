@@ -2,12 +2,15 @@
 
 export function clock(iso: string | Date): string {
   const d = typeof iso === "string" ? new Date(iso) : iso;
-  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-/** Hour only, two digits, for graph labels ("23"). */
+/**
+ * Hour only, for graph labels, in the phone's own style: "7 pm" on a 12-hour phone,
+ * "19" on a 24-hour phone.
+ */
 export function hourLabel(iso: string): string {
-  return String(new Date(iso).getHours()).padStart(2, "0");
+  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric" }).replace(/\s?([AaPp])\.?\s?[Mm]\.?$/, (_, x: string) => ` ${x.toLowerCase()}m`);
 }
 
 export function pct(x: number | null | undefined): string {

@@ -28,10 +28,10 @@ export function NightPicker({ nights, selected, onSelect, dotColors }: Props) {
             accessibilityLabel={label}
             className="flex-1"
           >
-            <AppText variant="caption" tone={isSelected ? "inverse" : "muted"} className="font-semibold">
+            <AppText variant="body" tone={isSelected ? "inverse" : "muted"} className="font-semibold">
               {label}
             </AppText>
-            {dot && <View className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} />}
+            {dot && <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dot }} />}
           </Pill>
         );
       })}

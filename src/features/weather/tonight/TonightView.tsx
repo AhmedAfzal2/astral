@@ -14,7 +14,7 @@ import { HourGraph } from "./components/HourGraph";
 import { NightPicker } from "./components/NightPicker";
 import { Prediction } from "./components/Prediction";
 import { WhyPanel } from "./components/WhyPanel";
-import { VERDICT_STYLE } from "./forecastView";
+import { liveNight, VERDICT_STYLE } from "./forecastView";
 import type { NightRef } from "./nights";
 
 export type TonightViewProps = {
@@ -24,24 +24,23 @@ export type TonightViewProps = {
   forecasts: NightForecast[];
   /** Fixed time for the sky drawing (dev preview); normally omitted. */
   skyDate?: Date;
+  /** Opens the place picker (tap on the location). */
+  onChoosePlace?: () => void;
 };
 
 /**
  * Weather tab layout. Only shows what it's given (no loading or GPS inside),
  * so the same view runs with live data or with sample data in the dev preview.
  */
-export function TonightView({
-  place,
-  now,
-  nights,
-  forecasts,
-  skyDate,
-}: TonightViewProps) {
+export function TonightView({ place, now, nights, forecasts, skyDate, onChoosePlace }: TonightViewProps) {
   const [selectedNight, setSelectedNight] = useState(0);
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
 
   const current = forecasts[selectedNight];
-  const forecast = current?.data;
+  // Tonight shows only what's still ahead: past hours hidden, best window from now on.
+  const live = current?.data ? liveNight(current.data, selectedNight === 0, now) : null;
+  const forecast = live?.forecast;
+  const tonightVerdict = forecasts[0]?.data ? liveNight(forecasts[0].data, true, now).forecast.summary.verdict : undefined;
   const hour = forecast?.hours.find((h) => h.time === selectedHour) ?? null;
   const waiting = place.status === "locating" || !!current?.isLoading;
 
@@ -53,15 +52,12 @@ export function TonightView({
   return (
     <View className="flex-1 bg-char">
       <StatusBar style="light" />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="pb-10"
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-10">
         <SkyHeader
           latitude={place.latitude}
           longitude={place.longitude}
           elevation={place.elevation}
-          height={370}
+          height={400}
           date={skyDate}
         >
           <HeaderGreeting
@@ -69,11 +65,13 @@ export function TonightView({
             now={now}
             onRefresh={current?.refetch}
             refreshing={current?.isRefreshing}
+            onChoosePlace={onChoosePlace}
           />
           <Prediction
             forecast={forecast}
             loading={waiting}
             message={current?.error?.message ?? null}
+            over={live?.over}
           />
         </SkyHeader>
 
@@ -82,37 +80,28 @@ export function TonightView({
             nights={nights}
             selected={selectedNight}
             onSelect={selectNight}
-            dotColors={forecasts.map((f) =>
-              f.data ? VERDICT_STYLE[f.data.summary.verdict].color : undefined,
-            )}
+            dotColors={forecasts.map((f, i) => {
+              const verdict = i === 0 ? tonightVerdict : f.data?.summary.verdict;
+              return verdict ? VERDICT_STYLE[verdict].color : undefined;
+            })}
           />
 
           {forecast && (
             <>
-              {selectedNight > 0 && (
-                <AppText variant="caption" tone="faint" className="px-1">
-                  Further ahead, so less certain than tonight.
-                </AppText>
-              )}
               <Card>
-                <View className="flex-row items-baseline justify-between">
-                  <AppText variant="title">Hour by hour</AppText>
-                  <AppText variant="caption" tone="faint">
-                    % chance of usable sky
-                  </AppText>
-                </View>
+                <AppText variant="title">Hour by hour</AppText>
+                {/* Always one line here (different words per night), so nothing below moves
+                    when switching nights. */}
+                <AppText variant="caption" tone="faint" className="mt-0.5" numberOfLines={1}>
+                  {selectedNight === 0 ? "Tonight, from now on" : "Further ahead, so less certain than tonight"}
+                </AppText>
                 <HourGraph
                   forecast={forecast}
                   selected={selectedHour}
                   onSelect={setSelectedHour}
+                  now={selectedNight === 0 ? now : undefined}
                 />
-                {hour && (
-                  <HourDetail
-                    forecast={forecast}
-                    hour={hour}
-                    onClose={() => setSelectedHour(null)}
-                  />
-                )}
+                {hour && <HourDetail forecast={forecast} hour={hour} onClose={() => setSelectedHour(null)} />}
                 <WhyPanel forecast={forecast} />
               </Card>
 
@@ -120,7 +109,7 @@ export function TonightView({
                 <AppText variant="caption" tone="faint">
                   Your target
                 </AppText>
-                <AppText variant="title" className="mt-1">
+                <AppText variant="heading" className="mt-1">
                   Choose a target
                 </AppText>
                 <AppText variant="caption" tone="faint" className="mt-1">

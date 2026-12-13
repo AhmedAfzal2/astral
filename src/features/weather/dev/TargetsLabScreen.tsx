@@ -49,7 +49,7 @@ export function TargetsLabScreen() {
   return (
     <View className="flex-1 bg-char" style={{ paddingTop: insets.top + 8 }}>
       <View className="gap-3 px-4">
-        <AppText variant="title" className="text-xl">
+        <AppText variant="heading">
           Targets lab
         </AppText>
         <AppText variant="caption" tone="faint">
@@ -64,7 +64,7 @@ export function TargetsLabScreen() {
           autoCorrect={false}
           autoCapitalize="none"
           clearButtonMode="while-editing"
-          className="min-h-11 rounded-2xl bg-ink px-4 text-[15px] text-cream"
+          className="min-h-11 rounded-2xl bg-ink px-4 text-[17px] text-cream"
         />
         <View className="flex-row flex-wrap gap-2">
           {GROUPS.map((g) => (
@@ -92,7 +92,7 @@ export function TargetsLabScreen() {
         renderItem={({ item: { t, n } }) => (
           <Card className="p-3">
             <View className="flex-row justify-between">
-              <AppText variant="title" className="flex-1 text-sm" numberOfLines={1}>
+              <AppText variant="title" className="flex-1" numberOfLines={1}>
                 {t.id.toUpperCase() === t.name.toUpperCase() ? t.name : `${t.name} · ${t.id}`}
               </AppText>
               <AppText variant="caption" tone="faint">
