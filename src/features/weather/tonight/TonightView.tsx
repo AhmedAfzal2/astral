@@ -2,12 +2,13 @@ import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import type { SelectedTarget } from "@/shared/target";
+import type { SelectedTarget } from "@/shared/selected-target";
 import { AppText, Card } from "@/shared/ui";
 
 import type { NightForecast } from "../api";
 import type { WeatherPlace } from "../location/useWeatherPlace";
 import { SkyHeader } from "../sky";
+import { ALL_TARGETS, fromSelected, getTarget } from "../targets/catalog";
 import { type TargetScore, uniqueByName, useTargetScores } from "../targets/score";
 import { BestTargetsCard } from "./components/BestTargetsCard";
 import { YourTargetCard } from "./components/YourTargetCard";
@@ -70,10 +71,17 @@ export function TonightView({
   // Targets: pure astronomy (works offline), plus clouds when the forecast is loaded.
   const night = nights[selectedNight];
   const nightName = selectedNight === 0 ? "tonight" : nightLabel(night);
+  // Your target is usually bundled. One picked from the online catalogue is added to the list
+  // from its saved copy, so it is still rated offline.
+  const pool = useMemo(() => {
+    const extra = target && !getTarget(target.id) ? fromSelected(target) : null;
+    return extra ? [...ALL_TARGETS, extra] : ALL_TARGETS;
+  }, [target]);
   const scores = useTargetScores(
     { night: night.iso, latitude: place.latitude, longitude: place.longitude, elevation: place.elevation },
     current?.data,
     selectedNight === 0 ? now : undefined,
+    pool,
   );
   const best = useMemo(() => uniqueByName(scores).slice(0, BEST_COUNT), [scores]);
   const mine = target ? (scores.find((s) => s.target.id === target.id) ?? null) : null;

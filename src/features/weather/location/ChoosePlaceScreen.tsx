@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { History, LocateFixed, MapPin, Search, X } from "lucide-react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, History, LocateFixed, MapPin, X } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,23 +8,47 @@ import { palette, withAlpha } from "@/shared/theme";
 import { AppText } from "@/shared/ui";
 
 import { coords } from "../tonight/format";
-import { nameForCoordinates, parseCoordinates, usePlaceSearch } from "./geocode";
+import {
+  nameForCoordinates,
+  newSessionToken,
+  parseCoordinates,
+  placeCredit,
+  type PlaceSearchError,
+  type PlaceSuggestion,
+  resolvePlace,
+  usePlaceSearch,
+} from "./geocode";
 import { type SavedPlace, samePlace, usePlaceStore } from "./placeStore";
 
+/** Route params (strings): lat, lon = where results should be nearest to. */
+type Params = { lat?: string; lon?: string };
+
+type Row =
+  | { kind: "suggestion"; s: PlaceSuggestion }
+  | { kind: "recent"; p: SavedPlace };
+
 /**
- * Pick the place the forecast is for: the phone's own location (default), a searched town
- * or area anywhere in the world, typed coordinates (for dark sites with no name), or a
- * recent place.
+ * Pick the place the forecast is for, like searching in Google Maps: suggestions appear as
+ * you type (nearest first), tap one to use it. Also: your current location (default),
+ * recent places, and typed coordinates for dark sites with no name.
  */
 export function ChoosePlaceScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<Params>();
+  const near =
+    params.lat && params.lon ? { latitude: Number(params.lat), longitude: Number(params.lon) } : null;
+
   const [query, setQuery] = useState("");
+  const [session, setSession] = useState(newSessionToken);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
   const { chosen, recent, choose, followPhone, renameChosen, forget } = usePlaceStore();
-  const search = usePlaceSearch(query);
+  const search = usePlaceSearch(query, near, session);
 
   const typed = parseCoordinates(query);
   const searching = query.trim().length >= 2 && !typed;
+  const error = search.error as PlaceSearchError | null;
 
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -33,9 +57,23 @@ export function ChoosePlaceScreen() {
     close();
   };
 
+  const pickSuggestion = async (s: PlaceSuggestion) => {
+    setOpening(s.id);
+    setPickError(null);
+    try {
+      const p = await resolvePlace(s, session);
+      pick({ name: s.name, detail: s.detail ?? p.detail, latitude: p.lat, longitude: p.lon, elevation: null });
+    } catch (e) {
+      setPickError((e as Error).message);
+      setSession(newSessionToken()); // the old session ended with that call
+    } finally {
+      setOpening(null);
+    }
+  };
+
   const pickCoordinates = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
     pick({ name: coords(latitude, longitude), detail: null, latitude, longitude, elevation: null });
-    // Give it a real name in the background if the phone can find one.
+    // Give it a readable name in the background if the phone can find one.
     void nameForCoordinates(latitude, longitude).then((n) => n && renameChosen(latitude, longitude, n.name, n.detail));
   };
 
@@ -44,113 +82,114 @@ export function ChoosePlaceScreen() {
     close();
   };
 
-  let rows: SavedPlace[] = [];
-  if (searching) rows = search.data ?? [];
-  else if (!typed) rows = recent;
+  let rows: Row[] = [];
+  const found = search.data?.suggestions;
+  if (searching) rows = (found ?? []).map((s) => ({ kind: "suggestion", s }));
+  else if (!typed) rows = recent.map((p) => ({ kind: "recent", p }));
 
   return (
     <View className="flex-1 bg-char" style={{ paddingTop: insets.top + 8 }}>
-      <View className="flex-row items-center justify-between px-4 pb-2">
-        <AppText variant="heading">Choose a place</AppText>
+      {/* Search bar: back arrow, text, clear. Like Google Maps. */}
+      <View className="mx-3 flex-row items-center gap-1 rounded-full bg-ink pl-1 pr-3">
         <Pressable
           onPress={close}
           accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={12}
-          className="h-11 w-11 items-center justify-center rounded-full active:opacity-60"
-          style={{ backgroundColor: withAlpha(palette.cream, 0.08) }}
+          accessibilityLabel="Back"
+          hitSlop={6}
+          className="h-12 w-12 items-center justify-center rounded-full active:opacity-60"
         >
-          <X size={22} color={palette.cream} />
+          <ArrowLeft size={22} color={palette.cream} />
         </Pressable>
-      </View>
-
-      <View className="mx-4 flex-row items-center gap-3 rounded-2xl bg-ink px-4">
-        <Search size={20} color={withAlpha(palette.cream, 0.6)} />
         <TextInput
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(t) => {
+            setQuery(t);
+            setPickError(null);
+          }}
           autoFocus
           autoCorrect={false}
           returnKeyType="search"
-          placeholder="Town, area or coordinates"
-          placeholderTextColor={withAlpha(palette.cream, 0.45)}
+          placeholder="Search for a place"
+          placeholderTextColor={withAlpha(palette.cream, 0.5)}
           className="min-h-14 flex-1 text-[17px] text-cream"
           accessibilityLabel="Search for a place"
         />
-        {query.length > 0 && (
+        {search.isFetching && searching ? (
+          <ActivityIndicator size="small" color={withAlpha(palette.cream, 0.7)} />
+        ) : query.length > 0 ? (
           <Pressable onPress={() => setQuery("")} accessibilityLabel="Clear search" hitSlop={10}>
-            <X size={18} color={withAlpha(palette.cream, 0.6)} />
+            <X size={20} color={withAlpha(palette.cream, 0.7)} />
           </Pressable>
-        )}
+        ) : null}
       </View>
 
       <FlatList
         data={rows}
-        keyExtractor={(p) => `${p.latitude},${p.longitude}`}
+        keyExtractor={(r) => (r.kind === "suggestion" ? r.s.id : `${r.p.latitude},${r.p.longitude}`)}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 24 }}
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: insets.bottom + 24 }}
         ListHeaderComponent={
-          <View className="gap-1">
-            <Row
-              icon={<LocateFixed size={22} color={palette.cream} />}
-              title="My current location"
-              detail="Follows your phone (default)"
-              selected={chosen == null}
-              onPress={pickPhone}
-            />
+          <View>
+            {!searching && (
+              <ResultRow
+                icon={<LocateFixed size={22} color={palette.cream} />}
+                title="Your location"
+                detail="Follows your phone (default)"
+                selected={chosen == null}
+                onPress={pickPhone}
+              />
+            )}
             {typed && (
-              <Row
+              <ResultRow
                 icon={<MapPin size={22} color={palette.cream} />}
                 title={coords(typed.latitude, typed.longitude)}
                 detail="Use these coordinates"
                 onPress={() => pickCoordinates(typed)}
               />
             )}
-            {searching && search.isFetching && !search.data && (
-              <View className="items-center py-6">
-                <ActivityIndicator color={palette.cream} />
-              </View>
+            {pickError && <Note>{pickError}</Note>}
+            {searching && error && (
+              <Note>
+                {error.kind === "offline" ? `${error.message} You can still type coordinates, e.g. 35.42, 74.59.` : error.message}
+              </Note>
             )}
-            {searching && search.error && (
-              <AppText variant="caption" tone="muted" className="px-1 py-3">
-                Can&apos;t search right now (no internet?). You can still type coordinates, e.g. 35.42, 74.59.
-              </AppText>
-            )}
-            {searching && search.data?.length === 0 && (
-              <AppText variant="caption" tone="muted" className="px-1 py-3">
-                No places found. Try a nearby town, or type coordinates, e.g. 35.42, 74.59.
-              </AppText>
+            {searching && !error && found?.length === 0 && !search.isFetching && (
+              <Note>No places found. Check the spelling, try a nearby town, or type coordinates (35.42, 74.59).</Note>
             )}
             {!searching && !typed && recent.length > 0 && (
-              <AppText variant="overline" tone="faint" className="mt-4 px-1 pb-1">
+              <AppText variant="overline" tone="faint" className="mt-4 px-3 pb-1">
                 Recent
               </AppText>
             )}
           </View>
         }
-        renderItem={({ item }) => (
-          <Row
-            icon={
-              searching ? (
-                <MapPin size={22} color={withAlpha(palette.cream, 0.8)} />
-              ) : (
-                <History size={22} color={withAlpha(palette.cream, 0.8)} />
-              )
-            }
-            title={item.name}
-            detail={[item.detail, item.elevation != null ? `${Math.round(item.elevation)} m` : null]
-              .filter(Boolean)
-              .join(" · ")}
-            selected={chosen != null && samePlace(chosen, item)}
-            onPress={() => pick(item)}
-            onLongPress={searching ? undefined : () => forget(item)}
-          />
-        )}
+        renderItem={({ item }) =>
+          item.kind === "suggestion" ? (
+            <ResultRow
+              icon={<MapPin size={22} color={withAlpha(palette.cream, 0.85)} />}
+              title={item.s.name}
+              highlight={query.trim()}
+              detail={item.s.detail}
+              busy={opening === item.s.id}
+              onPress={() => void pickSuggestion(item.s)}
+            />
+          ) : (
+            <ResultRow
+              icon={<History size={22} color={withAlpha(palette.cream, 0.85)} />}
+              title={item.p.name}
+              detail={item.p.detail}
+              selected={chosen != null && samePlace(chosen, item.p)}
+              onPress={() => pick(item.p)}
+              onLongPress={() => forget(item.p)}
+            />
+          )
+        }
         ListFooterComponent={
-          <AppText variant="small" tone="faint" className="mt-6 px-1">
+          <AppText variant="small" tone="faint" className="mt-6 px-3">
+            {searching && found?.length ? `${placeCredit(search.data?.provider)}\n` : ""}
             Tip: for a dark site with no name, type its coordinates, e.g. 35.42, 74.59.
-            {"\n"}Place search: Open-Meteo, GeoNames (CC BY 4.0).
-            {recent.length > 0 && !searching ? "\nPress and hold a recent place to remove it." : ""}
+            {!searching && recent.length > 0 ? "\nPress and hold a recent place to remove it." : ""}
           </AppText>
         }
       />
@@ -158,31 +197,59 @@ export function ChoosePlaceScreen() {
   );
 }
 
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <AppText variant="caption" tone="muted" className="px-3 py-3">
+      {children}
+    </AppText>
+  );
+}
+
 type RowProps = {
   icon: ReactNode;
   title: string;
   detail?: string | null;
+  /** Part of the title to show in bold (what was typed), like Google. */
+  highlight?: string;
   selected?: boolean;
+  busy?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
 };
 
-function Row({ icon, title, detail, selected = false, onPress, onLongPress }: RowProps) {
+function ResultRow({ icon, title, detail, highlight, selected = false, busy = false, onPress, onLongPress }: RowProps) {
+  const i = highlight ? title.toLowerCase().indexOf(highlight.toLowerCase()) : -1;
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
+      disabled={busy}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, busy }}
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       className="min-h-16 flex-row items-center gap-4 rounded-2xl px-3 py-2 active:opacity-60"
       style={{ backgroundColor: selected ? withAlpha(palette.cream, 0.1) : "transparent" }}
     >
-      {icon}
-      <View className="flex-1">
-        <AppText variant="title" numberOfLines={1}>
-          {title}
-        </AppText>
+      <View
+        className="h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: withAlpha(palette.cream, 0.07) }}
+      >
+        {busy ? <ActivityIndicator size="small" color={palette.cream} /> : icon}
+      </View>
+      <View className="flex-1 border-b py-1" style={{ borderBottomColor: withAlpha(palette.cream, 0.06) }}>
+        {i >= 0 && highlight ? (
+          <AppText variant="body" numberOfLines={1}>
+            {title.slice(0, i)}
+            <AppText variant="body" className="font-bold">
+              {title.slice(i, i + highlight.length)}
+            </AppText>
+            {title.slice(i + highlight.length)}
+          </AppText>
+        ) : (
+          <AppText variant="body" className="font-semibold" numberOfLines={1}>
+            {title}
+          </AppText>
+        )}
         {!!detail && (
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {detail}

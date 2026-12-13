@@ -61,7 +61,8 @@ function appeal(t: Target): number {
   }
   if (t.group === "milkyway") return 1;
   const bright = t.mag == null ? 0.7 : clamp(0.5 + (0.5 * (11 - t.mag)) / 7, 0.5, 1);
-  const famous = /^M\d/.test(t.id) || t.name.toUpperCase().replace(/\s/g, "") !== t.id.toUpperCase();
+  // Messier or Caldwell objects, and objects with a common name, are the well-known ones.
+  const famous = t.messier != null || t.caldwell != null || t.name !== t.designation;
   // Open clusters are easy but less sought-after than nebulae and galaxies for imaging.
   const kindWeight = t.group === "cluster" && !t.kind.toLowerCase().includes("globular") ? 0.8 : 1;
   return bright * (famous ? 1 : 0.85) * kindWeight;

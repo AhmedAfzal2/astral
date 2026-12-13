@@ -1,7 +1,7 @@
 import { Crosshair } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
-import type { SelectedTarget } from "@/shared/target";
+import type { SelectedTarget } from "@/shared/selected-target";
 import { palette, withAlpha } from "@/shared/theme";
 import { AppText, Card } from "@/shared/ui";
 

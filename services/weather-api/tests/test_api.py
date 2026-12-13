@@ -35,7 +35,7 @@ def get(client, **params):
 def test_health_reports_model(client):
     body = client.get("/health").json()
     assert body == {"status": "ok", "api_version": "1", "model_method": "model",
-                    "model_version": "test-model"}
+                    "model_version": "test-model", "place_search": "free"}
 
 
 def test_forecast_shape_and_invariants(client):

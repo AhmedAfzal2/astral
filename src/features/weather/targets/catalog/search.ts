@@ -15,6 +15,7 @@ type Indexed = { target: Target; id: string; names: string[]; words: string[] };
 
 const INDEX: Indexed[] = ALL_TARGETS.map((target) => {
   const names = [target.name, ...target.aliases];
+  // "M42" also finds M42 now that ids are catalogue ids ("NGC1976"): the "M 42" alias covers it.
   return {
     target,
     id: squash(target.id),
@@ -34,6 +35,7 @@ function score(entry: Indexed, q: string, raw: string): number {
 
 /**
  * Search the bundled targets by Messier/NGC/IC/Caldwell number or name. Instant and offline.
+ * useTargetSearch adds the full online catalogue on top when there is signal.
  * Best matches first; ties keep the catalogue order (planets, then Messier, then brightest).
  */
 export function searchTargets(query: string, limit = 20): Target[] {

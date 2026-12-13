@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient } from "@tanstack/react-query";
+import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import type { ReactNode } from "react";
 
@@ -36,6 +36,10 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         maxAge: DAY_MS,
         // Change this string when a saved response would no longer match the code.
         buster: "astral-1",
+        // A query can opt out of being saved with `meta: { persist: false }`.
+        dehydrateOptions: {
+          shouldDehydrateQuery: (q) => q.meta?.persist !== false && defaultShouldDehydrateQuery(q),
+        },
       }}
     >
       {children}

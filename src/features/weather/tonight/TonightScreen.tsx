@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 
 import { useNow } from "@/shared/hooks/useNow";
-import { useSelectedTarget } from "@/shared/target";
+import { useSelectedTarget } from "@/shared/selected-target";
 
 import { useNightForecasts } from "../api";
 import { WEATHER_CONFIG } from "../config";
@@ -31,7 +31,13 @@ export function TonightScreen() {
       now={now}
       nights={nights}
       forecasts={forecasts}
-      onChoosePlace={() => router.push("/choose-place")}
+      onChoosePlace={() =>
+        router.push({
+          pathname: "/choose-place",
+          // Search results come nearest-first around here.
+          params: { lat: String(place.latitude), lon: String(place.longitude) },
+        })
+      }
       target={target}
       onPickTarget={(score) => setTarget(toSelected(score.target))}
       onChooseTarget={(night) =>

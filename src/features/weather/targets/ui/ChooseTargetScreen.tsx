@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useDebounced } from "@/shared/hooks/useDebounced";
 import { useNow } from "@/shared/hooks/useNow";
-import { useSelectedTarget } from "@/shared/target";
+import { useSelectedTarget } from "@/shared/selected-target";
 import { palette, withAlpha } from "@/shared/theme";
 import { AppText, Pill } from "@/shared/ui";
 
@@ -14,9 +14,9 @@ import { useNightForecasts } from "../../api";
 import { WEATHER_CONFIG } from "../../config";
 import { nightLabel, upcomingNights } from "../../tonight/nights";
 import { CATALOG_CREDIT } from "../catalog/catalog";
-import { searchTargets } from "../catalog/search";
 import { toSelected } from "../catalog/toSelected";
 import type { TargetGroup } from "../catalog/types";
+import { useTargetSearch } from "../catalog/useTargetSearch";
 import type { TargetScore } from "../score/score";
 import { useTargetScores } from "../score/useTargetScores";
 import { TargetRow } from "./TargetRow";
@@ -28,6 +28,7 @@ const GROUPS: { key: TargetGroup | "all"; label: string }[] = [
   { key: "cluster", label: "Clusters" },
   { key: "planet", label: "Planets" },
   { key: "milkyway", label: "Milky Way" },
+  { key: "other", label: "Other" },
 ];
 
 /** Route params, all strings: night (YYYY-MM-DD), lat, lon, elev. */
@@ -58,7 +59,9 @@ export function ChooseTargetScreen() {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<TargetGroup | "all">("all");
   const q = useDebounced(query.trim(), 150);
-  const matches = useMemo(() => (q ? searchTargets(q, 60) : undefined), [q]);
+  // Bundled targets answer at once (offline too); the full online catalogue adds the rest.
+  const search = useTargetSearch(q);
+  const matches = search.results;
 
   const scores = useTargetScores(
     { night, latitude, longitude, elevation },
@@ -170,12 +173,17 @@ export function ChooseTargetScreen() {
         }
         ListEmptyComponent={
           <AppText variant="caption" tone="muted" className="px-4 py-6">
-            Nothing found. Try another name or number (M42, NGC 7000, Saturn).
+            {search.searchingOnline
+              ? "Searching the full catalogue…"
+              : search.offline
+                ? "Nothing found among the built-in targets. Connect to the internet to search the full catalogue."
+                : "Nothing found. Try another name or number (M42, NGC 7000, Saturn)."}
           </AppText>
         }
         ListFooterComponent={
           <AppText variant="small" tone="faint" className="mt-6 px-4">
             {forecast?.data ? "Ratings include tonight's cloud forecast." : "No cloud forecast loaded, so ratings are for clear skies."}
+            {q && search.offline ? "\nOffline: searching the ~400 built-in targets only." : ""}
             {"\n"}
             {CATALOG_CREDIT}
           </AppText>

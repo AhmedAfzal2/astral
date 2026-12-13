@@ -1,18 +1,22 @@
 /**
  * The target the user has chosen to shoot, as any module sees it (weather, framing,
- * polar alignment, star map...). It is a self-contained copy, so a module can use it
- * without importing the weather module or its catalogue.
+ * polar alignment, star map, community...). It is a self-contained copy, so a module can
+ * use it without importing the weather module or the catalogue.
  */
 export type SelectedTarget = {
-  /** Stable id: "M42", "NGC7000", "MW-CORE", or a planet: "jupiter", "moon". */
+  /**
+   * Stable id. Deep-sky targets use the id of the shared targets catalogue (the Supabase
+   * `targets` table and `@/shared/targets`), e.g. "NGC1976" for M42, "MWCore", "Sh2-276",
+   * so `/community/target/<id>` opens its page. Planets and the Moon: "jupiter", "moon".
+   */
   id: string;
-  /** Display name, e.g. "Orion Nebula". */
+  /** Display name, e.g. "Orion Nebula" (the catalogue's first common name, else its designation). */
   name: string;
-  /** Other names and catalogue numbers, e.g. ["NGC 1976"]. */
+  /** Other names and catalogue numbers, e.g. ["M 42", "Great Orion Nebula"]. */
   aliases: string[];
-  /** Plain description, e.g. "emission nebula", "spiral galaxy", "planet". */
+  /** Plain description, e.g. "emission nebula", "galaxy", "planet". */
   kind: string;
-  group: "galaxy" | "nebula" | "cluster" | "milkyway" | "planet";
+  group: "galaxy" | "nebula" | "cluster" | "milkyway" | "planet" | "other";
   /** Constellation abbreviation (deep-sky only), e.g. "Ori". */
   constellation: string | null;
   /**

@@ -19,14 +19,18 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Weather",
-          tabBarIcon: ({ color, size }) => <MoonStar color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => (
+            <MoonStar color={color} size={size} />
+          ),
         }}
       />
       <Tabs.Screen
         name="star-map"
         options={{
           title: "Star map",
-          tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => (
+            <Sparkles color={color} size={size} />
+          ),
         }}
       />
       <Tabs.Screen

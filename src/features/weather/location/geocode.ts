@@ -4,7 +4,127 @@ import * as Location from "expo-location";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 
 import { WEATHER_CONFIG } from "../config";
-import type { SavedPlace } from "./placeStore";
+
+/**
+ * Place search for the location picker, Google Maps style: suggestions while typing,
+ * then exact coordinates for the one tapped. The app asks our own weather-api, which uses
+ * Google Places when it has a key (kept on the server), otherwise free OpenStreetMap +
+ * GeoNames search. The app works the same either way.
+ */
+
+export type PlaceSuggestion = {
+  id: string;
+  /** Main line, e.g. "Naran". */
+  name: string;
+  /** Second line, e.g. "Khyber Pakhtunkhwa, Pakistan". */
+  detail: string | null;
+  /** Given straight away by the free search; Google needs `resolvePlace` first. */
+  lat?: number | null;
+  lon?: number | null;
+};
+
+/** "google" or "free": decides the credit line under the results. */
+export type PlaceResults = { provider: string; suggestions: PlaceSuggestion[] };
+
+export type ResolvedPlace = PlaceSuggestion & { lat: number; lon: number };
+
+/** A search failure, with a message that can be shown as is. */
+export class PlaceSearchError extends Error {
+  constructor(message: string, readonly kind: "offline" | "off" | "server") {
+    super(message);
+    this.name = "PlaceSearchError";
+  }
+}
+
+/**
+ * One "session" per visit to the picker: Google bills all the typing plus the final tap
+ * as one search when they share this token. Version-4-UUID shaped (Google's advice).
+ */
+export function newSessionToken(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+/** Phone language for place names ("en", "ur", ...). */
+function language(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0] || "en";
+  } catch {
+    return "en";
+  }
+}
+
+async function getJson<T>(path: string, params: Record<string, string | number | undefined>, signal?: AbortSignal): Promise<T> {
+  const base = WEATHER_CONFIG.apiBaseUrl;
+  if (!base) throw new PlaceSearchError("The Astral server address isn't set (EXPO_PUBLIC_WEATHER_API_URL).", "off");
+  const query = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join("&");
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}?${query}`, { signal, headers: { Accept: "application/json" } });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new PlaceSearchError("Can't reach the Astral server, so search is offline.", "offline");
+  }
+  if (!res.ok) {
+    const detail = await res
+      .json()
+      .then((b: { detail?: unknown }) => (typeof b.detail === "string" ? b.detail : null))
+      .catch(() => null);
+    throw new PlaceSearchError(detail ?? `Place search error (${res.status}).`, "server");
+  }
+  return (await res.json()) as T;
+}
+
+/** Suggestions for what's typed so far, nearest first around `near`. */
+export async function suggestPlaces(
+  q: string,
+  near: { latitude: number; longitude: number } | null,
+  session: string,
+  signal?: AbortSignal,
+): Promise<PlaceResults> {
+  return getJson<PlaceResults>(
+    "/v1/places/suggest",
+    { q, lat: near?.latitude, lon: near?.longitude, lang: language(), session },
+    signal,
+  );
+}
+
+/**
+ * Exact coordinates of the tapped suggestion: straight from the suggestion when it has
+ * them (free search), else one call to the server (Google; closes the billing session).
+ */
+export function resolvePlace(s: PlaceSuggestion, session: string): Promise<ResolvedPlace> {
+  if (s.lat != null && s.lon != null) return Promise.resolve({ ...s, lat: s.lat, lon: s.lon });
+  return getJson<ResolvedPlace>("/v1/places/resolve", { id: s.id, session });
+}
+
+/** Credit line required by each data source. */
+export function placeCredit(provider: string | undefined): string {
+  return provider === "google" ? "Results: Google Maps" : "Results: © OpenStreetMap contributors, GeoNames";
+}
+
+/** Search as you type: waits for a short pause, caches, cancels outdated requests. */
+export function usePlaceSearch(query: string, near: { latitude: number; longitude: number } | null, session: string) {
+  const q = useDebounced(query.trim(), 250);
+  const enabled = q.length >= 2 && parseCoordinates(q) == null;
+  const lat = near ? Math.round(near.latitude * 10) / 10 : null;
+  const lon = near ? Math.round(near.longitude * 10) / 10 : null;
+  return useQuery({
+    queryKey: ["weather", "places", q.toLowerCase(), lat, lon],
+    queryFn: ({ signal }) => suggestPlaces(q, lat != null && lon != null ? { latitude: lat, longitude: lon } : null, session, signal),
+    enabled,
+    staleTime: 10 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: 0,
+    placeholderData: (previous) => previous, // keep old suggestions while the next ones load
+    meta: { persist: false }, // not saved on the phone (Google results are for this search only)
+  });
+}
 
 /**
  * Typed coordinates, in the forms people actually write:
@@ -21,57 +141,6 @@ export function parseCoordinates(text: string): { latitude: number; longitude: n
   if (m[4] && /w/i.test(m[4])) longitude = -Math.abs(longitude);
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
   return { latitude, longitude };
-}
-
-type GeoResult = {
-  name: string;
-  latitude: number;
-  longitude: number;
-  elevation?: number;
-  country?: string;
-  admin1?: string;
-};
-
-/** Phone language for place names ("en", "ur", ...); the service falls back to English. */
-function language(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2) || "en";
-  } catch {
-    return "en";
-  }
-}
-
-/**
- * Towns, villages and areas worldwide by name (Open-Meteo geocoding, built on GeoNames;
- * free, no key). Works the same in every country.
- */
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<SavedPlace[]> {
-  const url =
-    `${WEATHER_CONFIG.geocodingUrl}?count=8&format=json` +
-    `&language=${language()}&name=${encodeURIComponent(query)}`;
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Place search failed (${res.status})`);
-  const body = (await res.json()) as { results?: GeoResult[] };
-  return (body.results ?? []).map((r) => ({
-    name: r.name,
-    detail: [r.admin1, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", ") || null,
-    latitude: r.latitude,
-    longitude: r.longitude,
-    elevation: r.elevation ?? null,
-  }));
-}
-
-/** Search as you type: waits for a short pause, caches results, cancels outdated requests. */
-export function usePlaceSearch(query: string) {
-  const q = useDebounced(query.trim(), 350);
-  const enabled = q.length >= 2 && parseCoordinates(q) == null;
-  return useQuery({
-    queryKey: ["weather", "geocode", q.toLowerCase()],
-    queryFn: ({ signal }) => searchPlaces(q, signal),
-    enabled,
-    staleTime: 7 * 24 * 3_600_000,
-    retry: 0,
-  });
 }
 
 /** A readable name for typed coordinates, from the phone's own lookup; null if unknown. */

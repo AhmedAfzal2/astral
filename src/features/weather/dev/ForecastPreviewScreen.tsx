@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { SelectedTarget } from "@/shared/target";
+import type { SelectedTarget } from "@/shared/selected-target";
 
 import { WEATHER_CONFIG } from "../config";
 import { toSelected } from "../targets/catalog/toSelected";

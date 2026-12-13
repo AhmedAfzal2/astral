@@ -28,7 +28,13 @@ export const useSelectedTarget = create<State>()(
     }),
     {
       name: "astral-selected-target",
-      version: 1,
+      // Version 2: deep-sky ids follow the shared catalogue ("NGC1976", not "M42"). A target
+      // saved with an old id is dropped, so the user simply picks it again.
+      version: 2,
+      migrate: (saved, version) => {
+        const target = (saved as { target?: SelectedTarget | null } | undefined)?.target ?? null;
+        return { target: version >= 2 || target?.body ? target : null } as State;
+      },
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ target: s.target }),
     },

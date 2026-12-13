@@ -19,11 +19,6 @@ export const WEATHER_CONFIG = {
    * The UI labels it as a default so the user knows.
    */
   fallbackPlace: { latitude: 33.6844, longitude: 73.0479, elevation: 540, name: "Islamabad" },
-  /**
-   * Place search by name (Open-Meteo geocoding, data from GeoNames, CC BY 4.0).
-   * Free, no key, worldwide. Credited on the place picker.
-   */
-  geocodingUrl: "https://geocoding-api.open-meteo.com/v1/search",
   /** How often the sky header recalculates the Sun and Moon. */
   skyRefreshMs: 60_000,
   /** Tonight plus this many nights ahead (must match the API's WEATHER_API_MAX_NIGHTS_AHEAD). */

@@ -1,8 +1,9 @@
-import { Cloud, Globe, type LucideIcon, Moon, Orbit, Sparkle, Sparkles } from "lucide-react-native";
+import { Cloud, Globe, type LucideIcon, Moon, Orbit, Sparkle, Sparkles, Star } from "lucide-react-native";
 
 import { palette } from "@/shared/theme";
 
 import { clock } from "../../tonight/format";
+import { catalogueLabel } from "../catalog/fromCatalogue";
 import { isPlanet, type Target, type TargetGroup } from "../catalog/types";
 import type { TargetRating, TargetScore } from "../score/score";
 
@@ -22,18 +23,19 @@ export const GROUP_LABEL: Record<TargetGroup, string> = {
   cluster: "Star cluster",
   milkyway: "Milky Way",
   planet: "Planet",
+  other: "Other",
 };
 
 export function groupIcon(t: Target): LucideIcon {
   if (isPlanet(t)) return t.body === "Moon" ? Moon : Globe;
-  return { galaxy: Orbit, nebula: Cloud, cluster: Sparkles, milkyway: Sparkle }[t.group];
+  return { galaxy: Orbit, nebula: Cloud, cluster: Sparkles, milkyway: Sparkle, other: Star }[t.group];
 }
 
-/** "Galaxy · M31" (kind and catalogue number, when the name isn't already the number). */
+/** "Galaxy · M 31 · NGC 224" (kind, then the catalogue numbers that aren't already the name). */
 export function targetSubtitle(t: Target): string {
-  const kind = isPlanet(t) ? (t.body === "Moon" ? "Moon" : "Planet") : capital(t.kind);
-  const number = !isPlanet(t) && t.name.replace(/\s/g, "").toUpperCase() !== t.id.toUpperCase() ? prettyId(t.id) : null;
-  return number ? `${kind} · ${number}` : kind;
+  if (isPlanet(t)) return t.body === "Moon" ? "Moon" : "Planet";
+  const numbers = catalogueLabel(t);
+  return numbers ? `${capital(t.kind)} · ${numbers}` : capital(t.kind);
 }
 
 /** When it can be shot, in plain words: "9 pm – 3 am, highest 62°". */
@@ -68,9 +70,4 @@ function hoursText(h: number): string {
 
 function capital(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
-}
-
-/** "NGC7000" → "NGC 7000", "M042" style ids already clean ("M42"). */
-function prettyId(id: string): string {
-  return id.replace(/^(NGC|IC|Cl|ESO|Sh2-)(\d)/i, "$1 $2");
 }
