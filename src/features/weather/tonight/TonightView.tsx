@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 
 import type { SelectedTarget } from "@/shared/selected-target";
 import { AppText, Card } from "@/shared/ui";
@@ -29,6 +30,8 @@ export type TonightViewProps = {
   forecasts: NightForecast[];
   /** Fixed time for the sky drawing (dev preview); normally omitted. */
   skyDate?: Date;
+  /** Refresh button; default: refresh the shown night quietly. */
+  onRefresh?: () => void;
   /** Opens the place picker (tap on the location). */
   onChoosePlace?: () => void;
   /** The app-wide chosen target (shared/target), or null. */
@@ -38,6 +41,9 @@ export type TonightViewProps = {
   /** A target was tapped in "Best targets". */
   onPickTarget?: (score: TargetScore) => void;
 };
+
+/** Cards glide to their new size instead of jumping (night switch, new target...). */
+const SMOOTH = LinearTransition.duration(280);
 
 /** How many targets "Best targets" shows. */
 const BEST_COUNT = 5;
@@ -53,6 +59,7 @@ export function TonightView({
   forecasts,
   skyDate,
   onChoosePlace,
+  onRefresh,
   target = null,
   onChooseTarget,
   onPickTarget,
@@ -105,16 +112,19 @@ export function TonightView({
           <HeaderGreeting
             place={place}
             now={now}
-            onRefresh={current?.refetch}
+            onRefresh={onRefresh ?? (current ? () => void current.refetch().catch(() => {}) : undefined)}
             refreshing={current?.isRefreshing}
             onChoosePlace={onChoosePlace}
           />
-          <Prediction
-            forecast={forecast}
-            loading={waiting}
-            message={current?.error?.message ?? null}
-            over={live?.over}
-          />
+          {/* Re-keyed per night so the headline cross-fades instead of snapping. */}
+          <Animated.View key={night.iso} entering={FadeIn.duration(300)}>
+            <Prediction
+              forecast={forecast}
+              loading={waiting}
+              message={current?.error?.message ?? null}
+              over={live?.over}
+            />
+          </Animated.View>
         </SkyHeader>
 
         <View className="-mt-7 gap-3 rounded-t-[28px] bg-char px-4 pt-4">
@@ -129,7 +139,7 @@ export function TonightView({
           />
 
           {forecast && (
-            <>
+            <Animated.View layout={SMOOTH}>
               <Card>
                 <AppText variant="title">Hour by hour</AppText>
                 {/* Always one line here (different words per night), so nothing below moves
@@ -146,17 +156,20 @@ export function TonightView({
                 {hour && <HourDetail forecast={forecast} hour={hour} onClose={() => setSelectedHour(null)} />}
                 <WhyPanel forecast={forecast} />
               </Card>
-            </>
+            </Animated.View>
           )}
 
           {place.status !== "locating" && (
-            <>
-              <YourTargetCard
-                target={target}
-                score={mine}
-                nightName={nightName}
-                onChoose={onChooseTarget && (() => onChooseTarget(night.iso))}
-              />
+            <Animated.View layout={SMOOTH} className="gap-3">
+              {/* Fades in when the target changes, instead of popping. */}
+              <Animated.View key={target?.id ?? "none"} entering={FadeIn.duration(280)}>
+                <YourTargetCard
+                  target={target}
+                  score={mine}
+                  nightName={nightName}
+                  onChoose={onChooseTarget && (() => onChooseTarget(night.iso))}
+                />
+              </Animated.View>
               {onPickTarget && (
                 <BestTargetsCard
                   scores={best}
@@ -167,7 +180,7 @@ export function TonightView({
                   onSeeAll={onChooseTarget && (() => onChooseTarget(night.iso))}
                 />
               )}
-            </>
+            </Animated.View>
           )}
 
           {current && (

@@ -14,7 +14,8 @@ export type NightForecast = {
   error: Error | null;
   /** When the shown data was downloaded (ms since 1970), 0 if never. */
   updatedAt: number;
-  refetch: () => void;
+  /** Download again; resolves when done, rejects with the error (for toasts). */
+  refetch: () => Promise<void>;
 };
 
 const round = (x: number) => Number(x.toFixed(WEATHER_CONFIG.cacheDecimals));
@@ -48,6 +49,6 @@ export function useNightForecasts(
     isRefreshing: r.isFetching && !r.isPending,
     error: r.error,
     updatedAt: r.dataUpdatedAt,
-    refetch: () => void r.refetch(),
+    refetch: () => r.refetch({ throwOnError: true }).then(() => undefined),
   }));
 }

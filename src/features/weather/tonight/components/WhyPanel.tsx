@@ -46,21 +46,41 @@ function Details({ forecast }: { forecast: Forecast }) {
   return (
     <Animated.View entering={FadeIn.duration(180)} className="pb-1">
       <AppText variant="caption" tone="faint" className="mb-1">
-        What affects {scope} (longer bar = better)
+        What affects {scope}: 100% means no problem at all
       </AppText>
       {rows.map((r) => {
         const color = r.isMainLimit ? palette.maybe : palette.cream;
+        const pct = r.value == null ? null : Math.round(r.value * 100);
         return (
-          <View key={r.key} className="flex-row items-center gap-3 py-1.5">
-            <AppText variant="caption" tone="muted" className="w-28">
-              {r.label}
-            </AppText>
-            <View className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: withAlpha(palette.cream, 0.1) }}>
-              <View className="h-full rounded-full" style={{ width: `${Math.round((r.value ?? 0) * 100)}%`, backgroundColor: color }} />
+          <View
+            key={r.key}
+            className="py-1.5"
+            accessible
+            accessibilityLabel={`${r.label}: ${pct == null ? "no data" : `${pct} percent, ${r.word}`}${r.isMainLimit ? ", main limit" : ""}`}
+          >
+            <View className="flex-row items-baseline justify-between">
+              <AppText variant="caption" tone="muted">
+                {r.label}
+              </AppText>
+              <AppText variant="caption" style={{ color: r.isMainLimit ? palette.maybe : undefined }} tone="muted">
+                <AppText variant="caption" className="font-bold" style={{ color }}>
+                  {pct == null ? "–" : `${pct}%`}
+                </AppText>
+                {"  "}
+                {r.isMainLimit ? "main limit" : r.word}
+              </AppText>
             </View>
-            <AppText variant="caption" className="w-24 text-right" style={{ color: r.isMainLimit ? palette.maybe : undefined }} tone="muted">
-              {r.isMainLimit ? "main limit" : r.word}
-            </AppText>
+            {/* Outlined track, so the empty part is as easy to see as the filled part. */}
+            <View
+              className="mt-1 h-2.5 overflow-hidden rounded-full"
+              style={{
+                backgroundColor: withAlpha(palette.cream, 0.08),
+                borderWidth: 1,
+                borderColor: withAlpha(palette.cream, 0.28),
+              }}
+            >
+              <View className="h-full rounded-full" style={{ width: `${pct ?? 0}%`, backgroundColor: color }} />
+            </View>
           </View>
         );
       })}

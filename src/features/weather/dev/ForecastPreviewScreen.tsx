@@ -23,7 +23,7 @@ export function ForecastPreviewScreen() {
     isRefreshing: false,
     error: null,
     updatedAt: now.getTime() - 5 * 60_000,
-    refetch: () => {},
+    refetch: () => new Promise<void>((done) => setTimeout(done, 800)),
   }));
   return (
     <TonightView

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { dismissKeyboard } from "@/shared/hooks/dismissKeyboard";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 import { useNow } from "@/shared/hooks/useNow";
 import { useSelectedTarget } from "@/shared/selected-target";
@@ -79,11 +80,16 @@ export function ChooseTargetScreen() {
   const setTarget = useSelectedTarget((s) => s.setTarget);
   const clearTarget = useSelectedTarget((s) => s.clearTarget);
 
-  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/")), [router]);
+  // Keyboard away first, so the Weather tab doesn't jump as this screen slides off.
+  const close = useCallback(async () => {
+    await dismissKeyboard();
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [router]);
   const pick = useCallback(
     (s: TargetScore) => {
       setTarget(toSelected(s.target));
-      close();
+      void close();
     },
     [setTarget, close],
   );
@@ -98,7 +104,7 @@ export function ChooseTargetScreen() {
           </AppText>
         </View>
         <Pressable
-          onPress={close}
+          onPress={() => void close()}
           accessibilityRole="button"
           accessibilityLabel="Close"
           hitSlop={12}
@@ -160,7 +166,7 @@ export function ChooseTargetScreen() {
             <Pressable
               onPress={() => {
                 clearTarget();
-                close();
+                void close();
               }}
               accessibilityRole="button"
               className="mx-3 mb-2 min-h-11 justify-center active:opacity-60"

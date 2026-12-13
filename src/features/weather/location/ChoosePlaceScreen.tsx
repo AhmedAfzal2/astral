@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { dismissKeyboard } from "@/shared/hooks/dismissKeyboard";
 import { palette, withAlpha } from "@/shared/theme";
 import { AppText } from "@/shared/ui";
 
@@ -50,11 +51,16 @@ export function ChoosePlaceScreen() {
   const searching = query.trim().length >= 2 && !typed;
   const error = search.error as PlaceSearchError | null;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  // Keyboard away first, so the Weather tab doesn't jump as this screen slides off.
+  const close = async () => {
+    await dismissKeyboard();
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
 
   const pick = (place: SavedPlace) => {
     choose(place);
-    close();
+    void close();
   };
 
   const pickSuggestion = async (s: PlaceSuggestion) => {
@@ -79,7 +85,7 @@ export function ChoosePlaceScreen() {
 
   const pickPhone = () => {
     followPhone();
-    close();
+    void close();
   };
 
   let rows: Row[] = [];
@@ -92,7 +98,7 @@ export function ChoosePlaceScreen() {
       {/* Search bar: back arrow, text, clear. Like Google Maps. */}
       <View className="mx-3 flex-row items-center gap-1 rounded-full bg-ink pl-1 pr-3">
         <Pressable
-          onPress={close}
+          onPress={() => void close()}
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={6}

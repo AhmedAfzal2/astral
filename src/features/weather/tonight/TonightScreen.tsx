@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 
 import { useNow } from "@/shared/hooks/useNow";
 import { useSelectedTarget } from "@/shared/selected-target";
+import { toast } from "@/shared/ui/toast";
 
 import { useNightForecasts } from "../api";
 import { WEATHER_CONFIG } from "../config";
@@ -31,6 +32,16 @@ export function TonightScreen() {
       now={now}
       nights={nights}
       forecasts={forecasts}
+      onRefresh={() => {
+        // All three nights, with a notification for start and finish.
+        void toast
+          .promise(Promise.all(forecasts.map((f) => f.refetch())), {
+            loading: "Updating the forecast…",
+            success: "Forecast updated",
+            error: (e) => e.message || "Couldn't update the forecast",
+          }, { id: "weather-refresh" })
+          .catch(() => {}); // the error is already shown in the toast
+      }}
       onChoosePlace={() =>
         router.push({
           pathname: "/choose-place",
