@@ -26,8 +26,6 @@ class Settings:
     dark_sun_alt_deg: float = -12.0
     #: Hours in a "usable window" when the model is unavailable (rules fallback).
     fallback_window_hours: int = 3
-    #: Google Places API (New) key for the app's place search; None = free search only.
-    google_places_key: str | None = None
 
 
 def _float(name: str, default: float) -> float:
@@ -48,7 +46,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
         cache_ttl_s=_float("WEATHER_API_CACHE_TTL_S", 1800.0),
         http_timeout_s=_float("WEATHER_API_HTTP_TIMEOUT_S", 15.0),
         max_nights_ahead=int(_float("WEATHER_API_MAX_NIGHTS_AHEAD", 2)),
-        google_places_key=(os.getenv("GOOGLE_PLACES_API_KEY") or "").strip() or None,
     )
     if not 0 <= settings.max_nights_ahead <= 5:
         raise ConfigError("WEATHER_API_MAX_NIGHTS_AHEAD must be between 0 and 5")

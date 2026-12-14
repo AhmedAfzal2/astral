@@ -128,28 +128,3 @@ class Health(BaseModel):
     api_version: str
     model_method: Literal["model", "rules"]
     model_version: str | None
-    #: Main place search: "google" (key set) or "free" (OpenStreetMap + GeoNames).
-    place_search: str = "free"
-
-
-# --- Place search (location picker) ------------------------------------------------------
-
-class PlaceSuggestion(BaseModel):
-    id: str
-    name: str
-    detail: str | None = None
-    lat: float | None = None
-    lon: float | None = None
-
-
-class PlaceSuggestions(BaseModel):
-    provider: str
-    suggestions: list[PlaceSuggestion]
-
-
-class Place(BaseModel):
-    id: str
-    name: str
-    detail: str | None = None
-    lat: float
-    lon: float
