@@ -45,7 +45,8 @@
           "photosPermission": "Astral needs your photos so you can share your astrophotos with the community.",
           "cameraPermission": "Astral needs the camera so you can take a photo to share with the community."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
