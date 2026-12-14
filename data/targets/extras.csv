@@ -1,0 +1,3 @@
+id;designation;type;ra_deg;dec_deg;constellation;major_axis_arcmin;minor_axis_arcmin;common_names;aliases;source;note
+Sh2-276;Sh2-276;EmN;82.75;-3.97;Ori;600;300;Barnard's Loop;Sh 2-276, Sharpless 276;wikipedia:Barnard%27s_Loop;Not in OpenNGC. Centre and size are approximate: the loop is a faint arc about 10° across.
+MWCore;Sgr A*;MWay;266.417;-29.008;Sgr;1800;600;Milky Way core, Galactic Centre;Sagittarius A*, Galactic Center;wikipedia:Galactic_Center;Not in OpenNGC. Positioned on Sgr A*. The size is the bright core region a wide-field photo frames.

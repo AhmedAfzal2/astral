@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * Selectable rounded button (night picker, filter chips).
- * At least 44 pt tall so it's easy to hit, and it tells screen readers whether it's selected.
+ * At least 48 pt tall so it's easy to hit, and it tells screen readers whether it's selected.
  */
 export function Pill({ selected, onPress, accessibilityLabel, children, className }: Props) {
   return (
@@ -21,7 +21,7 @@ export function Pill({ selected, onPress, accessibilityLabel, children, classNam
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      className={`min-h-11 flex-row items-center justify-between rounded-2xl px-3 active:opacity-70 ${
+      className={`min-h-12 flex-row items-center justify-between rounded-2xl px-4 active:opacity-70 ${
         selected ? "bg-cream" : "bg-ink"
       } ${className ?? ""}`}
     >

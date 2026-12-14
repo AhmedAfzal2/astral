@@ -1,5 +1,6 @@
 /* global __dirname */
-// Checks the target data built from OpenNGC and data/targets/names.csv, without a database.
+// Checks the target data built from OpenNGC, data/targets/extras.csv and data/targets/names.csv,
+// without a database.
 // Usage: node scripts/targets/test.js
 
 const path = require("path");
@@ -11,11 +12,12 @@ function check(label, ok, detail = "") {
   if (!ok) failures += 1;
 }
 
-const { targets, duplicates, nonexistent } = buildTargets();
+const { targets, duplicates, nonexistent, extras } = buildTargets();
 const byId = new Map(targets.map((target) => [target.id, target]));
 const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 
-check("13,371 objects after removing duplicates and nonexistent entries", targets.length === 13371, String(targets.length));
+check("13,371 OpenNGC objects after removing duplicates and nonexistent entries", targets.length - extras === 13371, String(targets.length - extras));
+check("2 of our own objects added", extras === 2, String(extras));
 check("652 duplicates folded in", duplicates === 652, String(duplicates));
 check("10 nonexistent objects left out", nonexistent === 10, String(nonexistent));
 check("ids are unique", byId.size === targets.length);
@@ -69,6 +71,21 @@ check("47 Tuc is written out", shown("NGC0104") === "47 Tucanae");
 check("IC 2602 is shown as the Southern Pleiades", shown("IC2602") === "Southern Pleiades");
 const lowercase = targets.flatMap((t) => t.common_names.filter((n) => /^[a-z]/.test(n) && !/^(h|chi) Persei/.test(n) && n !== "h & chi Persei"));
 check("names start with a capital letter (except h and chi Persei)", lowercase.length === 0, lowercase.join(", "));
+check("Barnard's Loop is Sh2-276 in Orion", byId.get("Sh2-276")?.common_names[0] === "Barnard's Loop" && byId.get("Sh2-276").constellation === "Ori");
+check("Barnard's Loop is searchable as Sharpless 276", byId.get("Sh2-276")?.aliases.includes("Sharpless 276"));
+const core = byId.get("MWCore");
+check("Milky Way core is near Sgr A* (17h45m40s -29d00m28s)", core && near(core.ra_deg, 266.417, 0.01) && near(core.dec_deg, -29.008, 0.01));
+check("Milky Way core is shown by name", core?.common_names[0] === "Milky Way core");
+const extraRows = readTable(path.join(__dirname, "../../data/targets/extras.csv"));
+check("every extras.csv row cites a source", extraRows.every((row) => row.source !== ""));
+const { buildOffline } = require("./build-offline");
+const offline = buildOffline();
+check("the Weather tab's offline list builds (403 targets, all in the catalogue)", offline.length === 403, String(offline.length));
+const bundled = require("../../assets/catalogs/targets-offline.json");
+check(
+  "assets/catalogs/targets-offline.json is up to date (else run build-offline.js)",
+  JSON.stringify(bundled.targets) === JSON.stringify(offline),
+);
 const changes = readTable(path.join(__dirname, "../../data/targets/names.csv"));
 check("every names.csv row cites a source", changes.every((change) => change.source !== ""));
 

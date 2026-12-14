@@ -1,55 +1,67 @@
-import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useRouter } from "expo-router";
 
 import { useNow } from "@/shared/hooks/useNow";
-import { AppText, Card } from "@/shared/ui";
+import { useSelectedTarget } from "@/shared/selected-target";
+import { toast } from "@/shared/ui/toast";
 
+import { useNightForecasts } from "../api";
 import { WEATHER_CONFIG } from "../config";
 import { useWeatherPlace } from "../location/useWeatherPlace";
-import { SkyHeader } from "../sky";
-import { HeaderGreeting } from "./components/HeaderGreeting";
-import { NightPicker } from "./components/NightPicker";
+import { toSelected } from "../targets/catalog/toSelected";
 import { upcomingNights } from "./nights";
+import { TonightView } from "./TonightView";
 
-/**
- * Weather tab home. Step 1: the frame (sky header, night picker, placeholder cards).
- * Step 2 fills in the prediction, the hour-by-hour graph and "Why this rating?".
- */
+/** Weather tab: finds the place (chosen or the phone's own), loads 3 nights of forecasts, hands them to the view. */
 export function TonightScreen() {
+  const router = useRouter();
   const place = useWeatherPlace();
+  const target = useSelectedTarget((s) => s.target);
+  const setTarget = useSelectedTarget((s) => s.setTarget);
   const now = useNow(WEATHER_CONFIG.skyRefreshMs);
-  const nights = upcomingNights(now, WEATHER_CONFIG.nightsAhead + 1); // 3 dates: cheap
-  const [selectedNight, setSelectedNight] = useState(0);
+  const nights = upcomingNights(now, place.longitude, WEATHER_CONFIG.nightsAhead + 1);
+  const forecasts = useNightForecasts(
+    place.latitude,
+    place.longitude,
+    nights.map((n) => n.iso),
+    place.status !== "locating",
+  );
 
   return (
-    <View className="flex-1 bg-char">
-      <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-10">
-        <SkyHeader latitude={place.latitude} longitude={place.longitude} elevation={place.elevation}>
-          <HeaderGreeting place={place} now={now} />
-        </SkyHeader>
-
-        <View className="-mt-7 gap-3 rounded-t-[28px] bg-char px-4 pt-4">
-          <NightPicker nights={nights} selected={selectedNight} onSelect={setSelectedNight} />
-
-          <Card>
-            <AppText variant="title">Hour by hour</AppText>
-            <AppText variant="caption" tone="faint" className="mt-1">
-              The forecast graph arrives in step 2.
-            </AppText>
-          </Card>
-
-          <Card>
-            <AppText variant="caption" tone="faint">
-              Your target
-            </AppText>
-            <AppText variant="title" className="mt-1">
-              Choose a target
-            </AppText>
-          </Card>
-        </View>
-      </ScrollView>
-    </View>
+    <TonightView
+      place={place}
+      now={now}
+      nights={nights}
+      forecasts={forecasts}
+      onRefresh={() => {
+        // All three nights, with a notification for start and finish.
+        void toast
+          .promise(Promise.all(forecasts.map((f) => f.refetch())), {
+            loading: "Updating the forecast…",
+            success: "Forecast updated",
+            error: (e) => e.message || "Couldn't update the forecast",
+          }, { id: "weather-refresh" })
+          .catch(() => {}); // the error is already shown in the toast
+      }}
+      onChoosePlace={() =>
+        router.push({
+          pathname: "/choose-place",
+          // Search results come nearest-first around here.
+          params: { lat: String(place.latitude), lon: String(place.longitude) },
+        })
+      }
+      target={target}
+      onPickTarget={(score) => setTarget(toSelected(score.target))}
+      onChooseTarget={(night) =>
+        router.push({
+          pathname: "/choose-target",
+          params: {
+            night,
+            lat: String(place.latitude),
+            lon: String(place.longitude),
+            elev: String(Math.round(place.elevation)),
+          },
+        })
+      }
+    />
   );
 }
