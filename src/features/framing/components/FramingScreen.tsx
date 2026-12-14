@@ -29,7 +29,7 @@ export default function FramingScreen() {
     fov,
     screenHeight: dims.height,
     screenWidth: dims.width,
-    onManualPanStart: panStart,
+    onManualPanStart: panStart, 
   });
 
   return (

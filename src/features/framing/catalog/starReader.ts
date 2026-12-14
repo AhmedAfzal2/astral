@@ -15,7 +15,7 @@ export interface StarCatalog {
   tints: Uint8Array; // 0..4
   lines: Uint16Array; // idxA, idxB...
   isConstellationStar: Uint8Array;
-  getName: (index: number) => string;
+  getNameWorklet: (index: number) => string;
 }
 
 // Converts RA/Dec (radians) to J2000 equatorial vectors once at startup
@@ -105,10 +105,12 @@ export function parseStars(
   const tints = take(Uint8Array, count, count);
 
   // Names are decoded lazily, only when you actually draw a label
-  const getName = (i: number) =>
-    String.fromCharCode(
-      ...namePool.subarray(nameOffsets[i], nameOffsets[i + 1]),
+  function getNameWorklet(index: number) {
+    "worklet";
+    return String.fromCharCode(
+      ...namePool.subarray(nameOffsets[index], nameOffsets[index + 1]),
     );
+  }
 
   const skyVectors = buildJ2000Vectors(ras, decs);
   const { lines, isConstellationStar } = parseConstellationLines(
@@ -124,7 +126,7 @@ export function parseStars(
     tints,
     lines,
     isConstellationStar,
-    getName,
+    getNameWorklet,
   };
 }
 
@@ -142,11 +144,16 @@ export function loadStarCatalog(): Promise<StarCatalog> {
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
+    // prettier-ignore
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const starsAsset = require("@/assets/catalogs/stars_catalog.bin");
+    // prettier-ignore
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const linesAsset = require("@/assets/catalogs/constellation_lines.bin");
+
     const [starsBuffer, linesBuffer] = await Promise.all([
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      loadBinary(require("../../../../assets/catalogs/stars_catalog.bin")),
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      loadBinary(require("../../../../assets/catalogs/constellation_lines.bin")),
+      loadBinary(starsAsset),
+      loadBinary(linesAsset),
     ]);
 
     cachedCatalog = parseStars(starsBuffer, linesBuffer);

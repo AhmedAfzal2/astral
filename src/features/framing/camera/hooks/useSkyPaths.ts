@@ -1,6 +1,15 @@
 /* eslint-disable react-hooks/immutability */
 // This file is very optimized so the code is confusing and unreadable
-import { Skia, SkPath, SkPathBuilder } from "@shopify/react-native-skia";
+import {
+  matchFont,
+  Skia,
+  SkPaint,
+  SkPath,
+  SkPathBuilder,
+  SkPicture,
+  SkPictureRecorder,
+  useFont,
+} from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
@@ -14,12 +23,17 @@ export interface ScratchPaths {
   starBuilders: SkPathBuilder[];
   constellationBuilder: SkPathBuilder;
   starOut: ProjectedStar;
+  labelRecorder: SkPictureRecorder;
+  labelPaint: SkPaint;
 }
 
 export interface Paths {
   starPaths: SkPath[];
   constellationPath: SkPath;
+  labelPicture: SkPicture;
 }
+
+const backupFont = matchFont();
 
 export default function useSkyPaths(
   catalog: StarCatalog | null,
@@ -32,12 +46,19 @@ export default function useSkyPaths(
   // part of an fps counter for debugging
   const fpsRef = useMemo(() => ({ count: 0, lastTime: 0 }), []);
 
-  // to avoid reallocating builders every frame
-  const scratch = useMemo(() => {
+  const font = useFont(require("@/assets/fonts/SpaceMono-Regular.ttf"), 11);
+
+  // to avoid reallocating every frame
+  const scratch = useMemo<ScratchPaths>(() => {
+    const labelRecorder = Skia.PictureRecorder();
+    const labelPaint = Skia.Paint();
+    labelPaint.setColor(Skia.Color("#f088"));
     return {
       starBuilders: TINT_COLORS.map(() => Skia.PathBuilder.Make()),
       constellationBuilder: Skia.PathBuilder.Make(),
       starOut: { x: 0, y: 0, radius: -1 } as ProjectedStar,
+      labelRecorder,
+      labelPaint,
     };
   }, []);
 
@@ -63,6 +84,7 @@ export default function useSkyPaths(
       width,
       height,
       scratch,
+      font ?? backupFont,
     );
   }, [catalog, width, height, onFps]);
 
@@ -76,8 +98,11 @@ export default function useSkyPaths(
   const starPath3 = useDerivedValue(() => skyData.value.starPaths[3]);
   const starPath4 = useDerivedValue(() => skyData.value.starPaths[4]);
 
+  const labelPicture = useDerivedValue(() => skyData.value.labelPicture);
+
   return {
     constellationPath,
     starPaths: [starPath0, starPath1, starPath2, starPath3, starPath4],
+    labelPicture,
   };
 }

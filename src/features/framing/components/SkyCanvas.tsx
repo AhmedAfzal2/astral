@@ -1,5 +1,5 @@
 // features/framing/components/SkyCanvas.tsx
-import { Canvas, Path } from "@shopify/react-native-skia";
+import { Canvas, Path, Picture } from "@shopify/react-native-skia";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SharedValue } from "react-native-reanimated";
@@ -17,7 +17,7 @@ interface SkyCanvasProps {
 
 export function SkyCanvas({ catalog, eqjCamera, fov }: SkyCanvasProps) {
   const [fps, setFps] = useState(0);
-  const { constellationPath, starPaths } = useSkyPaths(
+  const { constellationPath, starPaths, labelPicture } = useSkyPaths(
     catalog,
     eqjCamera,
     fov,
@@ -30,6 +30,7 @@ export function SkyCanvas({ catalog, eqjCamera, fov }: SkyCanvasProps) {
         {fps} FPS
       </Text>
       <Canvas style={StyleSheet.absoluteFill}>
+        <Picture picture={labelPicture} />
         <Path
           path={constellationPath}
           color="rgba(130, 170, 255, 0.28)"

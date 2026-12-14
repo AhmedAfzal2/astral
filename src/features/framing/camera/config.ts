@@ -8,3 +8,17 @@ export const TINT_COLORS = [
   "#ffe2a8",
   "#ffb27a",
 ];
+
+// magnitude limit of stars displayed for a given fov
+export function getDisplayMagLimitWorklet(fov: number): number {
+  "worklet";
+  const t = Math.max(0, Math.min(1, (MAX_FOV - fov) / (MAX_FOV - 15)));
+  return 4.2 + t * (6.5 - 4.2);
+}
+
+// magnitude limit of stars whos labels are displayed for a given fov
+export function getLabelMagLimitWorklet(fov: number): number {
+  "worklet";
+  const t = Math.max(0, Math.min(1, (MAX_FOV - fov) / (MAX_FOV - MIN_FOV)));
+  return 1 + t * (3.5 - 1);
+}

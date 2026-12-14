@@ -1,5 +1,7 @@
+// This file is very optimized so the code is difficult to read
+import { SkFont, Skia } from "@shopify/react-native-skia";
 import { StarCatalog } from "../../catalog/starReader";
-import { MAX_FOV } from "../config";
+import { getDisplayMagLimitWorklet, getLabelMagLimitWorklet } from "../config";
 import { Paths, ScratchPaths } from "../hooks/useSkyPaths";
 import { EqjCameraBasis, ProjectedStar } from "../types";
 
@@ -10,6 +12,32 @@ const MAX_STARS = 10000;
 // Reused across frames on the UI thread (only needed for constellation line endpoints)
 const xsBuf = new Float32Array(MAX_STARS);
 const ysBuf = new Float32Array(MAX_STARS);
+
+const MAX_LABELS = 32;
+const LABEL_PAD = 2;
+const labelBoxes = new Float32Array(MAX_LABELS * 4); // [left, top, right, bottom] per placed label
+const labelWidths = new Float32Array(MAX_STARS); // measured once per star, 0 = not measured yet
+
+function overlapsPlacedWorklet(
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+  count: number,
+): boolean {
+  "worklet";
+  for (let k = 0; k < count * 4; k += 4) {
+    if (
+      left < labelBoxes[k + 2] &&
+      right > labelBoxes[k] &&
+      top < labelBoxes[k + 3] &&
+      bottom > labelBoxes[k + 1]
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 // Created ONCE per frame (not per star) — keeps helper signatures to 3 args
 interface ProjectionFrame {
@@ -24,12 +52,6 @@ interface ProjectionFrame {
   maxMag: number;
   radiusScale: number;
   fov: number;
-}
-
-function getMagnitudeLimitWorklet(fovDeg: number): number {
-  "worklet";
-  const t = Math.max(0, Math.min(1, (MAX_FOV - fovDeg) / (MAX_FOV - 15)));
-  return 4.2 + t * (6.5 - 4.2);
 }
 
 /**
@@ -76,8 +98,6 @@ function projectStarWorklet(
   return true;
 }
 
-// TODO: reuse skia paths
-
 /**
  * Builds the star paths to draw on the canvas. Runs once every frame.
  */
@@ -88,6 +108,7 @@ export function buildPathsWorklet(
   sWidth: number,
   sHeight: number,
   scratch: ScratchPaths,
+  labelFont: SkFont,
 ): Paths {
   "worklet";
   const { starBuilders, constellationBuilder, starOut } = scratch;
@@ -95,10 +116,15 @@ export function buildPathsWorklet(
   for (let t = 0; t < starBuilders.length; t++) starBuilders[t].reset();
   constellationBuilder.reset();
 
+  const labelCanvas = scratch.labelRecorder.beginRecording(
+    Skia.XYWHRect(0, 0, sWidth, sHeight),
+  );
+
   if (!catalog || sWidth <= 0 || sHeight <= 0)
     return {
       starPaths: starBuilders.map((b) => b.build()),
       constellationPath: constellationBuilder.build(),
+      labelPicture: scratch.labelRecorder.finishRecordingAsPicture(),
     };
 
   const { easts, norths, ups } = catalog.skyVectors;
@@ -115,38 +141,68 @@ export function buildPathsWorklet(
     focalPx: cx / Math.tan(fov * DEG2RAD * 0.5),
     maxX: sWidth + 20,
     maxY: sHeight + 20,
-    maxMag: getMagnitudeLimitWorklet(fov),
+    maxMag: getDisplayMagLimitWorklet(fov),
     radiusScale: 0.6 * Math.max(1, Math.min(1.5, 45 / fov)),
     fov,
   };
 
+  const labelMagLimit = getLabelMagLimitWorklet(fov);
+  const labelH = labelFont.getSize();
+  let labelCount = 0;
+
   for (let i = 0; i < total; i++) {
     const isConstellation = catalog.isConstellationStar[i] === 1;
+    const mag = catalog.mags[i];
     const visible = projectStarWorklet(
       easts[i],
       norths[i],
       ups[i],
-      catalog.mags[i],
+      mag,
       isConstellation,
       frame,
       starOut,
     );
+
+    const { x, y, radius } = starOut;
 
     if (!visible) {
       xsBuf[i] = NaN;
       continue;
     }
 
-    xsBuf[i] = starOut.x;
-    ysBuf[i] = starOut.y;
+    // TODO: break here after sorted stars
+    if (radius > 0 && mag < labelMagLimit && labelCount < MAX_LABELS) {
+      const lx = x + radius + 4;
 
-    if (starOut.radius > 0) {
-      starBuilders[catalog.tints[i]].addCircle(
-        starOut.x,
-        starOut.y,
-        starOut.radius,
-      );
+      let name: string | undefined;
+      let w = labelWidths[i];
+      if (w === 0) {
+        name = catalog.getNameWorklet(i);
+        w = labelWidths[i] = labelFont.getTextWidth(name);
+      }
+
+      const left = lx - LABEL_PAD;
+      const right = lx + w + LABEL_PAD;
+      const top = y - labelH * 0.8 - LABEL_PAD; // y is the baseline, so most of the box is above it
+      const bottom = y + labelH * 0.25 + LABEL_PAD;
+
+      if (!overlapsPlacedWorklet(left, top, right, bottom, labelCount)) {
+        const o = labelCount * 4;
+        labelBoxes[o] = left;
+        labelBoxes[o + 1] = top;
+        labelBoxes[o + 2] = right;
+        labelBoxes[o + 3] = bottom;
+        labelCount++;
+
+        if (name === undefined) name = catalog.getNameWorklet(i);
+        labelCanvas.drawText(name, lx, y, scratch.labelPaint, labelFont);
+      }
     }
+
+    xsBuf[i] = x;
+    ysBuf[i] = y;
+
+    if (radius > 0) starBuilders[catalog.tints[i]].addCircle(x, y, radius);
   }
 
   // Draw constellation segments using xsBuf / ysBuf
@@ -166,5 +222,6 @@ export function buildPathsWorklet(
   return {
     starPaths: starBuilders.map((b) => b.build()),
     constellationPath: constellationBuilder.build(),
+    labelPicture: scratch.labelRecorder.finishRecordingAsPicture(),
   };
 }
