@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Settings } from "lucide-react-native";
+import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
 import { useAuth } from "@/shared/auth";
@@ -7,9 +8,11 @@ import { Avatar } from "../components/Avatar";
 import { Cover } from "../components/Cover";
 import { IconButton } from "../components/IconButton";
 import { PostList } from "../components/PostList";
+import { SkyMap } from "../components/SkyMap";
+import { TextTab } from "../components/TextTab";
 import { useCoverHeader } from "../hooks/useCoverHeader";
 import { useProfile } from "../hooks/useProfile";
-import { FEED_PAGE_SIZE, type Post, useFeed, usePostCount } from "../posts";
+import { FEED_PAGE_SIZE, type Post, type ProfileTotals, useFeed, useProfileTotals } from "../posts";
 import { palette } from "@/shared/theme";
 
 const COVER_HEIGHT = 272;
@@ -28,14 +31,39 @@ function latestGear(posts: Post[]): string {
   return [post?.telescope, post?.camera].filter(Boolean).join(" · ");
 }
 
-/** A person's best photo, name, gear, bio and photos. On your own page you can edit it or open settings. */
+/** Whole hours, or minutes while it is under an hour. */
+function exposureText(seconds: number): string {
+  return seconds > 0 && seconds < 3600 ? `${Math.ceil(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`;
+}
+
+function Totals({ totals }: { totals: ProfileTotals | undefined }) {
+  const items = [
+    { label: totals?.photos === 1 ? "photo" : "photos", value: totals?.photos },
+    { label: totals?.objects === 1 ? "object" : "objects", value: totals?.objects },
+    { label: "exposure", value: totals && exposureText(totals.exposureSeconds) },
+    { label: totals?.stars === 1 ? "star" : "stars", value: totals?.stars },
+  ];
+  return (
+    <View className="flex-row pt-[12px]">
+      {items.map(({ label, value }, index) => (
+        <View key={index} className="flex-1 items-center" accessible>
+          <Text className="text-title font-bold text-white">{value ?? " "}</Text>
+          <Text className="text-caption text-white/50">{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A person's best photo, name, gear, bio, totals and photos. On your own page you can edit it or open settings. */
 export function ProfileScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { state } = useAuth();
   const isOwn = state.status === "signedIn" && state.session.user.id === id;
 
   const profile = useProfile(id);
-  const count = usePostCount({ authorId: id });
+  const totals = useProfileTotals(id);
+  const [tab, setTab] = useState<"photos" | "sky">("photos");
   const { posts } = useFeed({ authorId: id });
   const cover = bestPhoto(posts);
   const gear = latestGear(posts);
@@ -74,7 +102,7 @@ export function ProfileScreen() {
     </View>
   );
   const header = (
-    <View className="pb-[16px]">
+    <View className="pb-[12px]">
       {cover ? (
         <Cover path={cover.preview_path} height={COVER_HEIGHT} fade>
           {person}
@@ -82,18 +110,22 @@ export function ProfileScreen() {
       ) : (
         <View style={{ paddingTop: headerHeight + 8 }}>{person}</View>
       )}
-      <View className="flex-row items-center justify-between gap-[16px] px-[16px] pt-[16px]">
-        <View className="flex-1 gap-[8px]">
-          {profile.data.bio ? <Text className="text-body text-white">{profile.data.bio}</Text> : null}
-          <Text className="text-label text-white/50">
-            {count.data === undefined ? "" : count.data === 1 ? "1 photo" : `${count.data} photos`}
+      {profile.data.bio || isOwn ? (
+        <View className="flex-row items-center gap-[16px] px-[16px] pt-[8px]">
+          <Text className={`flex-1 text-body ${profile.data.bio ? "text-white" : "text-white/50"}`}>
+            {profile.data.bio || "No bio yet"}
           </Text>
+          {isOwn ? (
+            <View className="-mr-[8px]">
+              <Button title="Edit profile" variant="link" onPress={() => router.push("/community/edit-profile")} />
+            </View>
+          ) : null}
         </View>
-        {isOwn ? (
-          <View className="-mr-[8px]">
-            <Button title="Edit profile" variant="link" onPress={() => router.push("/community/edit-profile")} />
-          </View>
-        ) : null}
+      ) : null}
+      <Totals totals={totals.data} />
+      <View className="mt-[4px] flex-row border-b border-white/10" accessibilityRole="tablist">
+        <TextTab even label="Photos" selected={tab === "photos"} onPress={() => setTab("photos")} />
+        <TextTab even label="Sky map" selected={tab === "sky"} onPress={() => setTab("sky")} />
       </View>
     </View>
   );
@@ -112,9 +144,10 @@ export function ProfileScreen() {
       <PostList
         filters={{ authorId: id }}
         columns={2}
+        replacement={tab === "sky" ? <SkyMap /> : undefined}
         header={header}
         emptyText={isOwn ? "You haven't posted yet." : "No photos yet."}
-        onRefresh={() => Promise.all([profile.refetch(), count.refetch()])}
+        onRefresh={() => Promise.all([profile.refetch(), totals.refetch()])}
         onScroll={onScroll}
         headerHeight={headerHeight}
       />

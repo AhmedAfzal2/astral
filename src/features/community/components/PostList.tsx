@@ -22,6 +22,8 @@ type Props = {
   filters: FeedFilters;
   header?: ReactElement;
   emptyText: string;
+  /** Shown under the header in place of the posts. */
+  replacement?: ReactElement;
   /** 1 shows full posts. 2 or 3 show a grid of photos, with captions only in 2 columns. */
   columns?: 1 | 2 | 3;
   /** Refreshed together with the posts when the user pulls down. */
@@ -68,7 +70,7 @@ function LoadingPosts({ columns, tileWidth }: { columns: number; tileWidth: numb
 }
 
 /** Posts newest first, as cards or a grid of photos, loading more on scroll, with pull to refresh. */
-export function PostList({ filters, header, emptyText, columns = 1, onRefresh, onScroll, headerHeight = 0 }: Props) {
+export function PostList({ filters, header, emptyText, replacement, columns = 1, onRefresh, onScroll, headerHeight = 0 }: Props) {
   const { width } = useWindowDimensions();
   const tileWidth = Math.floor((width - GRID_GAP * (columns - 1)) / columns);
   const feed = useFeed(filters);
@@ -101,14 +103,14 @@ export function PostList({ filters, header, emptyText, columns = 1, onRefresh, o
       ) : null}
       <FlatList
         className="flex-1 bg-char"
-        data={feed.posts}
+        data={replacement ? [] : feed.posts}
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? { gap: GRID_GAP, marginBottom: GRID_GAP } : undefined}
         onScroll={onScroll}
         scrollEventThrottle={32}
         keyExtractor={(post) => post.id}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty}
+        ListEmptyComponent={replacement ?? empty}
         ListFooterComponent={
           feed.isFetchingNextPage ? (
             <ActivityIndicator className="my-[24px]" color={palette.white} />
@@ -135,7 +137,7 @@ export function PostList({ filters, header, emptyText, columns = 1, onRefresh, o
           )
         }
         onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
+          if (!replacement && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
         refreshControl={
