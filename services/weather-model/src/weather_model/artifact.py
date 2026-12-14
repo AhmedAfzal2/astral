@@ -87,8 +87,8 @@ class CloudModel:
 
     def save(self, directory: Path) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
-        _save_booster(self.hourly, directory / "hourly.lgb.txt")
-        _save_booster(self.window, directory / "window.lgb.txt")
+        self.hourly.save_model(str(directory / "hourly.lgb.txt"))
+        self.window.save_model(str(directory / "window.lgb.txt"))
         write_json(directory / "calibration.json", {
             "hourly": self.hourly_calibrator.to_dict(),
             "window": self.window_calibrator.to_dict(),
@@ -102,8 +102,8 @@ class CloudModel:
         try:
             card = json.loads((directory / "model_card.json").read_text(encoding="utf-8"))
             cal = json.loads((directory / "calibration.json").read_text(encoding="utf-8"))
-            hourly = _load_booster(directory / "hourly.lgb.txt")
-            window = _load_booster(directory / "window.lgb.txt")
+            hourly = lgb.Booster(model_file=str(directory / "hourly.lgb.txt"))
+            window = lgb.Booster(model_file=str(directory / "window.lgb.txt"))
         except (OSError, ValueError, lgb.basic.LightGBMError) as exc:
             raise ArtifactError(f"Cannot load model from {directory}: {exc}") from exc
         if card.get("format") != ARTIFACT_FORMAT:
@@ -119,22 +119,6 @@ class CloudModel:
             window_calibrator=IsotonicMap.from_dict(cal["window"]),
             card=card,
         )
-
-
-def _save_booster(booster: lgb.Booster, path: Path) -> None:
-    """Write the model text with Unix line endings on every OS.
-
-    LightGBM cannot read its own text format back if the lines end in CRLF (Windows), which
-    can happen through editors, copying, or git's autocrlf. Writing it ourselves avoids that.
-    """
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(booster.model_to_string())
-
-
-def _load_booster(path: Path) -> lgb.Booster:
-    """Read a model file, accepting CRLF line endings (converted to LF before parsing)."""
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    return lgb.Booster(model_str=text)
 
 
 def write_json(path: Path, data: Any) -> None:
