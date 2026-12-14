@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { Star } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { formatDuration, formatPostedAgo, type Post, postImageUrl } from "../posts";
 import { Avatar } from "./Avatar";
 
@@ -28,9 +27,8 @@ function PostTitle({ post, onOpenTarget }: Pick<Props, "post" | "onOpenTarget">)
       onPress={() => onOpenTarget(post)}
       accessibilityRole="link"
       accessibilityHint="Opens this object and all its photos"
-      android_ripple={ripple.row}
       hitSlop={10}
-      className="ios:active:opacity-70"
+      className="active:opacity-70"
     >
       <Text className="text-heading font-semibold text-white" numberOfLines={1}>
         {post.target_name ?? post.target_designation}
@@ -54,8 +52,7 @@ export function PostCard({ post, onOpenPost, onOpenTarget, onOpenAuthor, onToggl
         accessibilityRole="imagebutton"
         accessibilityLabel={`Photo of ${post.target_name ?? post.target_designation ?? "the sky"} by ${post.username ?? "unknown"}`}
         accessibilityHint="Opens this post"
-        android_ripple={ripple.photo}
-        className="ios:active:opacity-70"
+        className="active:opacity-70"
       >
         <Image
           source={{ uri: postImageUrl(post.preview_path) }}
@@ -71,9 +68,8 @@ export function PostCard({ post, onOpenPost, onOpenTarget, onOpenAuthor, onToggl
           <Pressable
             onPress={() => onOpenAuthor(post)}
             accessibilityRole="link"
-            android_ripple={ripple.row}
             hitSlop={10}
-            className="flex-row items-center gap-[8px] ios:active:opacity-70"
+            className="flex-row items-center gap-[8px] active:opacity-70"
           >
             <Avatar path={post.avatar_path} username={post.username} size={28} />
             <Text className="text-label font-semibold text-white">{post.username ?? "unknown"}</Text>
@@ -85,9 +81,8 @@ export function PostCard({ post, onOpenPost, onOpenTarget, onOpenAuthor, onToggl
             accessibilityState={{ selected: post.starred }}
             accessibilityLabel={post.starred ? "Remove your star" : "Star this photo"}
             accessibilityValue={{ text: `${post.star_count}` }}
-            android_ripple={ripple.icon}
             hitSlop={14}
-            className="flex-row items-center gap-[6px] ios:active:opacity-70"
+            className="flex-row items-center gap-[6px] active:opacity-70"
           >
             <Star
               size={20}

@@ -21,7 +21,6 @@ import { useCoverHeader } from "../hooks/useCoverHeader";
 import { openCommunity } from "../navigation";
 import { type Post, useDeletePost, usePost, useToggleStar } from "../posts";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 
 /** Android menus use three stacked dots, iOS a row. */
 const OptionsIcon = Platform.OS === "ios" ? Ellipsis : EllipsisVertical;
@@ -126,8 +125,7 @@ export function PostScreen() {
           onPress={() => openCommunity.photo(data.id)}
           accessibilityRole="imagebutton"
           accessibilityLabel={data.objects.length > 0 ? "Open the full photo with labels" : "Open the full photo"}
-          android_ripple={ripple.photo}
-          className="ios:active:opacity-70"
+          className="active:opacity-70"
         >
           <Cover path={data.preview_path} height={photoHeight} />
         </Pressable>

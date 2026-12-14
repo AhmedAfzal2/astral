@@ -5,7 +5,6 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { FormMessage } from "@/features/auth/components";
 import { signOut, useAuth } from "@/shared/auth";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { Avatar } from "../components/Avatar";
 
 function Row({ title, onPress, tone = "normal" }: { title: string; onPress: () => void; tone?: "normal" | "danger" }) {
@@ -13,8 +12,7 @@ function Row({ title, onPress, tone = "normal" }: { title: string; onPress: () =
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      android_ripple={ripple.row}
-      className="min-h-[52px] flex-row items-center justify-between border-b border-white/10 px-[16px] ios:active:bg-white/5"
+      className="min-h-[52px] flex-row items-center justify-between border-b border-white/10 px-[16px] active:bg-white/5"
     >
       <Text className={`text-body ${tone === "danger" ? "text-red-300" : "text-white"}`}>{title}</Text>
       {tone === "normal" ? <ChevronRight size={18} color={withAlpha(palette.white, 0.5)} /> : null}

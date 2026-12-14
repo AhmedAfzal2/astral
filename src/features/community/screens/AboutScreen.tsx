@@ -2,7 +2,6 @@ import Constants from "expo-constants";
 import { Link, Stack } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { ripple } from "@/shared/theme/ripple";
 
 function Credit({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -22,8 +21,7 @@ function ExternalLink({ href, children }: { href: `https://${string}`; children:
     <Link href={href} asChild>
       <Pressable
         accessibilityRole="link"
-        android_ripple={ripple.row}
-        className="-my-[8px] min-h-[48px] justify-center self-start ios:active:opacity-70"
+        className="-my-[8px] min-h-[48px] justify-center self-start active:opacity-70"
       >
         <Text className="text-label font-semibold text-cream">{children}</Text>
       </Pressable>

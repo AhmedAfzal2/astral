@@ -5,7 +5,6 @@ import { TextField } from "@/features/auth/components";
 import { constellationName, searchTargets, type Target, targetCatalogueLabel, targetName } from "@/shared/targets";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { palette } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 
 type Props = {
   label: string;
@@ -49,8 +48,7 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
             }}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${targetName(value)}`}
-            android_ripple={ripple.row}
-            className="min-h-[48px] justify-center px-[12px] ios:active:opacity-70"
+            className="min-h-[48px] justify-center px-[12px] active:opacity-70"
           >
             <Text className="text-body font-semibold text-cream">Change</Text>
           </Pressable>
@@ -79,8 +77,7 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
           key={target.id}
           onPress={() => onChange(target)}
           accessibilityRole="button"
-          android_ripple={ripple.row}
-          className="flex-row items-center gap-[16px] border-b border-white/10 py-[12px] ios:active:opacity-70"
+          className="flex-row items-center gap-[16px] border-b border-white/10 py-[12px] active:opacity-70"
         >
           <View className="flex-1 gap-[2px]">
             <Text className="text-body font-semibold text-white">{targetName(target)}</Text>

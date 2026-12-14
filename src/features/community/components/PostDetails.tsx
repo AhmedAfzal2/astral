@@ -4,7 +4,6 @@ import { Pressable, Text, View } from "react-native";
 import { Button } from "@/features/auth/components";
 import { formatDec, formatRa, formatSize } from "@/shared/targets";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { formatDate, formatDuration, formatLocation, type Post } from "../posts";
 import { Avatar } from "./Avatar";
 import { type Fact, FactGrid } from "./FactGrid";
@@ -84,8 +83,7 @@ function FoundObjects({ post, onOpenObject }: Pick<Props, "post" | "onOpenObject
           key={object.id}
           onPress={() => onOpenObject(object.id)}
           accessibilityRole="link"
-          android_ripple={ripple.row}
-          className="min-h-[48px] flex-row items-center gap-[8px] border-b border-white/10 ios:active:opacity-70"
+          className="min-h-[48px] flex-row items-center gap-[8px] border-b border-white/10 active:opacity-70"
         >
           <Text className="flex-1 text-body text-white" numberOfLines={1}>
             {object.name}
@@ -136,9 +134,8 @@ export function PostDetails({ post, onOpenTarget, onOpenAuthor, onOpenObject, on
       accessibilityState={{ selected: post.starred }}
       accessibilityLabel={post.starred ? "Remove your star" : "Star this photo"}
       accessibilityValue={{ text: `${post.star_count}` }}
-      android_ripple={ripple.icon}
       hitSlop={12}
-      className="flex-row items-center gap-[6px] pt-[2px] ios:active:opacity-70"
+      className="flex-row items-center gap-[6px] pt-[2px] active:opacity-70"
     >
       <Star
         size={24}
@@ -156,8 +153,7 @@ export function PostDetails({ post, onOpenTarget, onOpenAuthor, onOpenObject, on
             onPress={() => onOpenTarget(post)}
             accessibilityRole="link"
             accessibilityHint="Opens this object and all its photos"
-            android_ripple={ripple.row}
-            className="flex-1 gap-[2px] ios:active:opacity-70"
+            className="flex-1 gap-[2px] active:opacity-70"
           >
             <Text className="text-display font-bold text-white">{post.target_name ?? post.target_designation}</Text>
             <Text className="text-label text-white/70">
@@ -173,9 +169,8 @@ export function PostDetails({ post, onOpenTarget, onOpenAuthor, onOpenObject, on
         <Pressable
           onPress={() => onOpenAuthor(post)}
           accessibilityRole="link"
-          android_ripple={ripple.row}
           hitSlop={8}
-          className="flex-row items-center gap-[10px] ios:active:opacity-70"
+          className="flex-row items-center gap-[10px] active:opacity-70"
         >
           <Avatar path={post.avatar_path} username={post.username} size={32} />
           <Text className="text-body font-semibold text-white">{post.username ?? "unknown"}</Text>

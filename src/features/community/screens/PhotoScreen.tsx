@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, type LayoutRectangle, PixelRatio, Pressable, Text, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { ripple } from "@/shared/theme/ripple";
 import { UNZOOMED, usePhotoZoom, type ZoomView } from "../hooks/usePhotoZoom";
 import { openCommunity } from "../navigation";
 import { formatDate, type PhotoObject, type Post, postImageUrl, usePost } from "../posts";
@@ -200,8 +199,7 @@ export function PhotoScreen() {
                 onPress={() => setShowLabels((shown) => !shown)}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: showLabels }}
-                android_ripple={ripple.icon}
-                className="min-h-[48px] justify-center px-[8px] ios:active:opacity-70"
+                className="min-h-[48px] justify-center px-[8px] active:opacity-70"
               >
                 <Text className="text-body font-semibold text-white">{showLabels ? "Hide labels" : "Show labels"}</Text>
               </Pressable>

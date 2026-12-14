@@ -6,7 +6,6 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut, useAuth } from "@/shared/auth";
 import { palette } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { openCommunity } from "../navigation";
 import { Avatar } from "./Avatar";
 
@@ -15,8 +14,7 @@ function MenuItem({ icon: Icon, title, onPress, danger = false }: { icon: Lucide
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      android_ripple={ripple.row}
-      className="min-h-[48px] flex-row items-center gap-[20px] px-[20px] ios:active:bg-white/5"
+      className="min-h-[48px] flex-row items-center gap-[20px] px-[20px] active:bg-white/5"
     >
       <Icon size={24} color={danger ? "#fca5a5" : palette.white} />
       <Text className={`text-body ${danger ? "text-red-300" : "text-white"}`}>{title}</Text>
@@ -50,8 +48,7 @@ export function CommunityMenu({ navigation }: DrawerContentComponentProps) {
         onPress={() => go(() => openCommunity.user(userId))}
         accessibilityRole="button"
         accessibilityLabel="Open your profile"
-        android_ripple={ripple.row}
-        className="flex-row items-center gap-[12px] px-[20px] py-[12px] ios:active:opacity-70"
+        className="flex-row items-center gap-[12px] px-[20px] py-[12px] active:opacity-70"
       >
         <Avatar path={profile?.avatar_path ?? null} username={profile?.username ?? null} size={48} />
         <View className="flex-1">

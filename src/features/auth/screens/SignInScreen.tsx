@@ -5,7 +5,6 @@ import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { normalizeEmail, resendSignUpCode, signIn, validateEmail } from "@/shared/auth";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { Button, FormMessage, TextField } from "../components";
 
 /** Darkens the photo towards the bottom, where the form is. */
@@ -77,9 +76,8 @@ export function SignInScreen() {
             <Pressable
               onPress={() => router.push("/community/forgot-password")}
               accessibilityRole="link"
-              android_ripple={ripple.row}
               hitSlop={14}
-              className="self-end ios:active:opacity-70"
+              className="self-end active:opacity-70"
             >
               <Text className="text-label font-medium text-white/80">Forgot password?</Text>
             </Pressable>
@@ -88,8 +86,7 @@ export function SignInScreen() {
             <Pressable
               onPress={() => router.push("/community/sign-up")}
               accessibilityRole="link"
-              android_ripple={ripple.row}
-              className="min-h-[48px] justify-center self-center px-[8px] ios:active:opacity-70"
+              className="min-h-[48px] justify-center self-center px-[8px] active:opacity-70"
             >
               <Text className="text-body text-white/80">
                 New here? <Text className="font-semibold text-cream">Create an account</Text>

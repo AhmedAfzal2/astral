@@ -2,7 +2,6 @@ import { Canvas, Circle, DashPathEffect, Line, vec } from "@shopify/react-native
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { Avatar } from "../components/Avatar";
 import { type NearbyPerson, offsetKm, sharedTargetLinks } from "./sampleNearby";
 
@@ -118,7 +117,6 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
                 onPress={() => onSelect(person)}
                 accessibilityRole="button"
                 accessibilityLabel={`${person.username}, about ${Math.round(point.distance)} km away`}
-                android_ripple={ripple.icon}
                 hitSlop={6}
                 className="absolute items-center"
                 style={{ left: point.x - 50, top: point.y - AVATAR / 2 - 2, width: 100 }}

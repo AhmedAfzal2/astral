@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { Star } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { palette, withAlpha } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 import { type Post, postImageUrl } from "../posts";
 
 type Props = {
@@ -22,9 +21,8 @@ export function PostTile({ post, width, captioned, onOpenPost }: Props) {
       accessibilityRole="imagebutton"
       accessibilityLabel={`Photo of ${name ?? "the sky"} by ${post.username ?? "unknown"}, ${post.star_count} stars`}
       accessibilityHint="Opens this post"
-      android_ripple={ripple.photo}
       style={{ width }}
-      className="ios:active:opacity-70"
+      className="active:opacity-70"
     >
       <Image
         source={{ uri: postImageUrl(post.preview_path) }}

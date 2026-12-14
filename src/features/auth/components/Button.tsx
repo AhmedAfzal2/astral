@@ -1,6 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text } from "react-native";
 import { palette } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 
 type Props = {
   title: string;
@@ -17,31 +16,25 @@ export function Button({ title, onPress, busy = false, disabled = false, variant
   if (variant !== "primary") {
     const color = inactive ? "text-white/40" : variant === "link" ? "text-cream" : "text-white/70";
     return (
-      <View className="overflow-hidden rounded-[12px]">
-        <Pressable
-          onPress={onPress}
-          disabled={inactive}
-          accessibilityRole="button"
-          android_ripple={ripple.row}
-          className="min-h-[48px] items-center justify-center px-[8px] ios:active:opacity-70"
-        >
-          <Text className={`text-body font-medium ${color}`}>{title}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-  return (
-    <View className="overflow-hidden rounded-[12px]">
       <Pressable
         onPress={onPress}
         disabled={inactive}
         accessibilityRole="button"
-        accessibilityState={{ disabled: inactive, busy }}
-        android_ripple={ripple.button}
-        className={`min-h-[48px] items-center justify-center px-[16px] ios:active:opacity-70 ${inactive ? "bg-cream/40" : "bg-cream"}`}
+        className="min-h-[48px] items-center justify-center px-[8px] active:opacity-70"
       >
-        {busy ? <ActivityIndicator color={palette.ink} /> : <Text className="text-body font-semibold text-ink">{title}</Text>}
+        <Text className={`text-body font-medium ${color}`}>{title}</Text>
       </Pressable>
-    </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={inactive}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inactive, busy }}
+      className={`min-h-[48px] items-center justify-center rounded-[12px] px-[16px] active:opacity-70 ${inactive ? "bg-cream/40" : "bg-cream"}`}
+    >
+      {busy ? <ActivityIndicator color={palette.ink} /> : <Text className="text-body font-semibold text-ink">{title}</Text>}
+    </Pressable>
   );
 }

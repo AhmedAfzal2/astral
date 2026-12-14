@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import { Pressable } from "react-native";
 import { palette } from "@/shared/theme";
-import { ripple } from "@/shared/theme/ripple";
 
 const ALIGN = { start: "items-start", end: "items-end" };
 
@@ -24,8 +23,7 @@ export function IconButton({ icon: Icon, label, onPress, color = palette.white, 
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={ripple.icon}
-      className={`h-[48px] w-[48px] justify-center ios:active:opacity-70 ${edge ? ALIGN[edge] : "items-center"}`}
+      className={`h-[48px] w-[48px] justify-center active:opacity-70 ${edge ? ALIGN[edge] : "items-center"}`}
     >
       <Icon color={color} size={24} />
     </Pressable>
