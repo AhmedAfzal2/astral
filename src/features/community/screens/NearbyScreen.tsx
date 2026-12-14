@@ -1,8 +1,8 @@
+import { Image } from "expo-image";
 import { Stack } from "expo-router";
 import { X } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { useAuth } from "@/shared/auth";
 import { Avatar } from "../components/Avatar";
 import { IconButton } from "../components/IconButton";
 import { TextTab } from "../components/TextTab";
@@ -20,7 +20,7 @@ const MODES: { mode: Mode; title: string }[] = [
 function PersonPanel({ person, onClose }: { person: NearbyPerson; onClose: () => void }) {
   const { distance } = offsetKm(SAMPLE_CENTER, person);
   return (
-    <View className="gap-[12px] rounded-t-[16px] bg-char p-[16px]">
+    <View className="gap-[14px] rounded-t-[16px] bg-char px-[16px] pb-[18px] pt-[14px]">
       <View className="flex-row items-center gap-[12px]">
         <Avatar path={person.avatar_path} username={person.username} size={40} />
         <View className="flex-1">
@@ -31,26 +31,22 @@ function PersonPanel({ person, onClose }: { person: NearbyPerson; onClose: () =>
         </View>
         <IconButton icon={X} edge="end" label="Close" onPress={onClose} />
       </View>
-      <Text className="text-label text-white/70">Photographed {person.targets.join(", ")}</Text>
+      <View className="flex-row gap-[2px]">
+        {person.photos.map((photo) => (
+          <Image key={photo.object} source={photo.image} style={{ flex: 1, height: 100 }} accessibilityLabel={photo.object} />
+        ))}
+      </View>
     </View>
   );
 }
 
-/**
- * Astronomers near you, shown on a map or as a connections graph. A preview with sample people:
- * nothing here is loaded from or sent to the backend yet.
- */
+/** Astronomers near you, on a map or as a connections graph. Shows sample people until the backend serves real ones. */
 export function NearbyScreen() {
-  const { state } = useAuth();
-  const profile = state.status === "signedIn" && state.profile.status === "loaded" ? state.profile.profile : null;
-  const me = { username: profile?.username ?? null, avatar_path: profile?.avatar_path ?? null };
-
   const [mode, setMode] = useState<Mode>("map");
   const [selected, setSelected] = useState<NearbyPerson | null>(null);
 
   const viewProps = {
     center: SAMPLE_CENTER,
-    me,
     people: SAMPLE_PEOPLE,
     selectedId: selected?.id ?? null,
     onSelect: setSelected,
@@ -59,9 +55,10 @@ export function NearbyScreen() {
   return (
     <View className="flex-1 bg-char">
       <Stack.Screen options={{ title: "Nearby" }} />
-      <View className="flex-row gap-[24px] px-[16px]" accessibilityRole="tablist">
+      <View className="flex-row border-b border-white/10" accessibilityRole="tablist">
         {MODES.map((option) => (
           <TextTab
+            even
             key={option.mode}
             label={option.title}
             selected={option.mode === mode}
@@ -69,11 +66,6 @@ export function NearbyScreen() {
           />
         ))}
       </View>
-      <Text className="px-[16px] py-[8px] text-caption text-white/50">
-        {mode === "map"
-          ? "Preview with sample people."
-          : "Preview with sample people. A cream line joins two people who photographed the same object."}
-      </Text>
       <View className="flex-1">
         {mode === "map" ? <NearbyMap {...viewProps} /> : <NearbyGraph {...viewProps} />}
         {selected ? (
