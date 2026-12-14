@@ -27,10 +27,10 @@ type Props = {
 function PersonPin({ username, path, selected, label }: { username: string | null; path: string | null; selected: boolean; label: string }) {
   return (
     <View className="items-center">
-      <View className={`rounded-full p-0.5 ${selected ? "bg-cream" : "bg-white"}`}>
+      <View className={`rounded-full p-[2px] ${selected ? "bg-cream" : "bg-white"}`}>
         <Avatar path={path} username={username} size={selected ? 48 : 40} />
       </View>
-      <Text className="mt-1 rounded bg-char/80 px-1.5 py-0.5 text-xs font-medium text-white" numberOfLines={1}>
+      <Text className="mt-[4px] rounded-[4px] bg-char/80 px-[6px] py-[2px] text-caption font-medium text-white" numberOfLines={1}>
         {label}
       </Text>
     </View>

@@ -2,6 +2,7 @@ import { Canvas, Circle, DashPathEffect, Line, vec } from "@shopify/react-native
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { palette, withAlpha } from "@/shared/theme";
+import { ripple } from "@/shared/theme/ripple";
 import { Avatar } from "../components/Avatar";
 import { type NearbyPerson, offsetKm, sharedTargetLinks } from "./sampleNearby";
 
@@ -93,15 +94,15 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
           {RINGS_KM.map((km) => (
             <Text
               key={km}
-              className="absolute text-[10px] text-white/40"
-              style={{ left: layout.cx + 4, top: layout.cy - layout.radiusFor(km) - 14 }}
+              className="absolute text-caption text-white/40"
+              style={{ left: layout.cx + 4, top: layout.cy - layout.radiusFor(km) - 16 }}
             >
               {km} km
             </Text>
           ))}
 
           <View
-            className="absolute rounded-full bg-tide p-0.5"
+            className="absolute rounded-full bg-tide p-[2px]"
             style={{ left: layout.cx - ME_AVATAR / 2 - 2, top: layout.cy - ME_AVATAR / 2 - 2 }}
             accessibilityLabel="You"
           >
@@ -117,14 +118,15 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
                 onPress={() => onSelect(person)}
                 accessibilityRole="button"
                 accessibilityLabel={`${person.username}, about ${Math.round(point.distance)} km away`}
+                android_ripple={ripple.icon}
                 hitSlop={6}
                 className="absolute items-center"
                 style={{ left: point.x - 50, top: point.y - AVATAR / 2 - 2, width: 100 }}
               >
-                <View className={`rounded-full p-0.5 ${selected ? "bg-cream" : "bg-white/80"}`}>
+                <View className={`rounded-full p-[2px] ${selected ? "bg-cream" : "bg-white/80"}`}>
                   <Avatar path={person.avatar_path} username={person.username} size={AVATAR} />
                 </View>
-                <Text className="mt-0.5 text-[11px] font-medium text-white" numberOfLines={1}>
+                <Text className="mt-[2px] text-caption font-medium text-white" numberOfLines={1}>
                   {person.username}
                 </Text>
               </Pressable>

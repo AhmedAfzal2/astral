@@ -5,15 +5,21 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut, useAuth } from "@/shared/auth";
-import { palette, withAlpha } from "@/shared/theme";
+import { palette } from "@/shared/theme";
+import { ripple } from "@/shared/theme/ripple";
 import { openCommunity } from "../navigation";
 import { Avatar } from "./Avatar";
 
 function MenuItem({ icon: Icon, title, onPress, danger = false }: { icon: LucideIcon; title: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" className="flex-row items-center gap-5 px-6 py-4 active:bg-white/5">
-      <Icon size={22} color={danger ? "#fca5a5" : withAlpha(palette.white, 0.8)} />
-      <Text className={`text-base ${danger ? "text-red-300" : "text-white"}`}>{title}</Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      android_ripple={ripple.row}
+      className="min-h-[48px] flex-row items-center gap-[20px] px-[20px] ios:active:bg-white/5"
+    >
+      <Icon size={24} color={danger ? "#fca5a5" : palette.white} />
+      <Text className={`text-body ${danger ? "text-red-300" : "text-white"}`}>{title}</Text>
     </Pressable>
   );
 }
@@ -39,35 +45,36 @@ export function CommunityMenu({ navigation }: DrawerContentComponentProps) {
   };
 
   return (
-    <ScrollView className="flex-1 bg-char" contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }}>
+    <ScrollView className="flex-1 bg-char" contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }}>
       <Pressable
         onPress={() => go(() => openCommunity.user(userId))}
         accessibilityRole="button"
         accessibilityLabel="Open your profile"
-        className="flex-row items-center gap-4 px-6 pb-6 active:opacity-70"
+        android_ripple={ripple.row}
+        className="flex-row items-center gap-[12px] px-[20px] py-[12px] ios:active:opacity-70"
       >
-        <Avatar path={profile?.avatar_path ?? null} username={profile?.username ?? null} size={56} />
+        <Avatar path={profile?.avatar_path ?? null} username={profile?.username ?? null} size={48} />
         <View className="flex-1">
-          <Text className="text-lg font-semibold text-white" numberOfLines={1}>
+          <Text className="text-body font-semibold text-white" numberOfLines={1}>
             {profile?.username ?? ""}
           </Text>
-          <Text className="text-sm text-white/50" numberOfLines={1}>
+          <Text className="text-label text-white/50" numberOfLines={1}>
             {state.session.user.email}
           </Text>
         </View>
       </Pressable>
 
-      <View className="mx-6 mb-2 h-px bg-white/15" />
+      <View className="mx-[20px] mb-[16px] mt-[8px] h-px bg-white/10" />
 
       <MenuItem icon={User} title="Profile" onPress={() => go(() => openCommunity.user(userId))} />
       <MenuItem icon={MapPin} title="Nearby" onPress={() => go(() => router.push("/community/nearby"))} />
       <MenuItem icon={Settings} title="Settings" onPress={() => go(() => router.push("/community/settings"))} />
       <MenuItem icon={Info} title="About Astral" onPress={() => go(() => router.push("/community/about"))} />
 
-      <View className="mx-6 my-2 h-px bg-white/15" />
+      <View className="mx-[20px] my-[16px] h-px bg-white/10" />
 
       <MenuItem icon={LogOut} title="Sign out" onPress={leave} danger />
-      {signOutError ? <Text className="px-6 text-sm text-red-300">{signOutError}</Text> : null}
+      {signOutError ? <Text className="px-[20px] text-label text-red-300">{signOutError}</Text> : null}
     </ScrollView>
   );
 }

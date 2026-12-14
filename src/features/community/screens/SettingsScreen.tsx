@@ -1,24 +1,24 @@
 import { router, Stack } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { FormMessage } from "@/features/auth/components";
 import { signOut, useAuth } from "@/shared/auth";
+import { palette, withAlpha } from "@/shared/theme";
+import { ripple } from "@/shared/theme/ripple";
+import { Avatar } from "../components/Avatar";
 
 function Row({ title, onPress, tone = "normal" }: { title: string; onPress: () => void; tone?: "normal" | "danger" }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" className="flex-row items-center justify-between bg-char px-4 py-4">
-      <Text className={`text-base ${tone === "danger" ? "text-red-300" : "text-white"}`}>{title}</Text>
-      {tone === "normal" ? <Text className="text-lg text-white/40">›</Text> : null}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      android_ripple={ripple.row}
+      className="min-h-[52px] flex-row items-center justify-between border-b border-white/10 px-[16px] ios:active:bg-white/5"
+    >
+      <Text className={`text-body ${tone === "danger" ? "text-red-300" : "text-white"}`}>{title}</Text>
+      {tone === "normal" ? <ChevronRight size={18} color={withAlpha(palette.white, 0.5)} /> : null}
     </Pressable>
-  );
-}
-
-function Section({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <View className="gap-2">
-      {title ? <Text className="px-4 text-sm font-medium uppercase text-white/50">{title}</Text> : null}
-      <View className="overflow-hidden border-y border-white/10">{children}</View>
-    </View>
   );
 }
 
@@ -26,6 +26,7 @@ function Section({ title, children }: { title?: string; children: React.ReactNod
 export function SettingsScreen() {
   const { state } = useAuth();
   const email = state.status === "signedIn" ? (state.session.user.email ?? "") : "";
+  const profile = state.status === "signedIn" && state.profile.status === "loaded" ? state.profile.profile : null;
   const [message, setMessage] = useState<string | null>(null);
 
   const leave = async () => {
@@ -35,27 +36,24 @@ export function SettingsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-char" contentContainerClassName="gap-6 py-6">
+    <ScrollView className="flex-1 bg-char" contentContainerClassName="pb-[32px]">
       <Stack.Screen options={{ title: "Settings" }} />
-      <Section title="Account">
-        <View className="bg-char px-4 py-4">
-          <Text className="text-sm text-white/50">Signed in as</Text>
-          <Text className="text-base text-white" selectable>
+      <View className="flex-row items-center gap-[12px] px-[16px] pb-[20px] pt-[16px]">
+        <Avatar path={profile?.avatar_path ?? null} username={profile?.username ?? null} size={48} />
+        <View className="flex-1">
+          <Text className="text-body font-semibold text-white" numberOfLines={1}>
+            {profile?.username ?? ""}
+          </Text>
+          <Text className="text-label text-white/50" selectable>
             {email}
           </Text>
         </View>
-        <View className="h-px bg-white/10" />
-        <Row title="Edit profile" onPress={() => router.push("/community/edit-profile")} />
-        <View className="h-px bg-white/10" />
-        <Row title="Change password" onPress={() => router.push("/community/change-password")} />
-      </Section>
-      <Section>
-        <Row title="About Astral" onPress={() => router.push("/community/about")} />
-      </Section>
-      <Section>
-        <Row title="Sign out" tone="danger" onPress={leave} />
-      </Section>
-      <View className="px-4">
+      </View>
+      <Row title="Edit profile" onPress={() => router.push("/community/edit-profile")} />
+      <Row title="Change password" onPress={() => router.push("/community/change-password")} />
+      <Row title="About Astral" onPress={() => router.push("/community/about")} />
+      <Row title="Sign out" tone="danger" onPress={leave} />
+      <View className="p-[16px]">
         <FormMessage message={message} />
       </View>
     </ScrollView>

@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, type LayoutRectangle, PixelRatio, Pressable, Text, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
+import { ripple } from "@/shared/theme/ripple";
 import { UNZOOMED, usePhotoZoom, type ZoomView } from "../hooks/usePhotoZoom";
 import { openCommunity } from "../navigation";
-import { type PhotoObject, type Post, postImageUrl, usePost } from "../posts";
+import { formatDate, type PhotoObject, type Post, postImageUrl, usePost } from "../posts";
 
 /** How many of the most notable objects get a label, so the photo stays readable. */
 const MAX_LABELS = 15;
@@ -152,8 +153,11 @@ function ZoomablePhoto({
         <Animated.View style={[{ flex: 1 }, photoStyle]}>
           <Image
             source={{ uri: postImageUrl(post.image_path) }}
+            // The small copy, already loaded by the page before, until the full photo arrives.
+            placeholder={{ uri: postImageUrl(post.preview_path) }}
             style={{ flex: 1 }}
             contentFit="contain"
+            placeholderContentFit="contain"
             transition={150}
             accessibilityLabel="Full-size photo. Pinch or double tap to zoom."
           />
@@ -184,7 +188,7 @@ export function PhotoScreen() {
   const labelled = useMemo(() => data?.objects.slice(0, MAX_LABELS) ?? [], [data]);
 
   return (
-    <View className="flex-1 bg-char">
+    <View className="flex-1 bg-black">
       <Stack.Screen
         options={{
           title: "",
@@ -196,21 +200,34 @@ export function PhotoScreen() {
                 onPress={() => setShowLabels((shown) => !shown)}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: showLabels }}
-                hitSlop={8}
+                android_ripple={ripple.icon}
+                className="min-h-[48px] justify-center px-[8px] ios:active:opacity-70"
               >
-                <Text className="text-base font-medium text-white">{showLabels ? "Hide labels" : "Show labels"}</Text>
+                <Text className="text-body font-semibold text-white">{showLabels ? "Hide labels" : "Show labels"}</Text>
               </Pressable>
             ) : null,
         }}
       />
       {data ? (
-        <View className="flex-1" onLayout={(event) => setArea(event.nativeEvent.layout)}>
-          {area ? <ZoomablePhoto post={data} area={area} objects={labelled} showLabels={showLabels} /> : null}
-        </View>
+        <>
+          <View className="flex-1" onLayout={(event) => setArea(event.nativeEvent.layout)}>
+            {area ? <ZoomablePhoto post={data} area={area} objects={labelled} showLabels={showLabels} /> : null}
+          </View>
+          <View className="gap-[2px] px-[16px] py-[16px]">
+            {data.target_id ? (
+              <Text className="text-body font-semibold text-white" numberOfLines={1}>
+                {data.target_name ?? data.target_designation}
+              </Text>
+            ) : null}
+            <Text className="text-label text-white/70" numberOfLines={1}>
+              {data.username ?? "unknown"} · {formatDate(data.created_at)}
+            </Text>
+          </View>
+        </>
       ) : post.isPending ? (
-        <ActivityIndicator className="mt-12" color="white" />
+        <ActivityIndicator className="mt-[48px]" color="white" />
       ) : (
-        <Text className="p-6 text-base text-white">
+        <Text className="p-[16px] text-body text-white">
           {post.isError ? post.error.message : "This photo couldn't be found."}
         </Text>
       )}

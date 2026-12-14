@@ -23,8 +23,8 @@ export default function CommunityLayout() {
   }
   if (state.profile.status === "error") {
     return (
-      <View className="flex-1 justify-center gap-4 bg-char p-6">
-        <Text className="text-base text-white/70">{state.profile.message}</Text>
+      <View className="flex-1 justify-center gap-[16px] bg-char p-[24px]">
+        <Text className="text-body text-white/70">{state.profile.message}</Text>
         <Button title="Try again" onPress={refreshProfile} />
       </View>
     );

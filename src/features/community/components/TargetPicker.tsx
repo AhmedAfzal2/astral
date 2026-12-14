@@ -5,6 +5,7 @@ import { TextField } from "@/features/auth/components";
 import { constellationName, searchTargets, type Target, targetCatalogueLabel, targetName } from "@/shared/targets";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { palette } from "@/shared/theme";
+import { ripple } from "@/shared/theme/ripple";
 
 type Props = {
   label: string;
@@ -32,12 +33,12 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
 
   if (value) {
     return (
-      <View className="gap-1">
-        <Text className="text-sm font-medium text-white/70">{label}</Text>
-        <View className="flex-row items-center justify-between rounded-xl border border-white/25 bg-white/10 px-4 py-3">
+      <View className="gap-[6px]">
+        <Text className="text-label font-medium text-white/80">{label}</Text>
+        <View className="flex-row items-center justify-between rounded-[12px] border border-white/25 px-[14px] py-[10px]">
           <View className="flex-1">
-            <Text className="text-base font-semibold text-white">{targetName(value)}</Text>
-            <Text className="text-sm text-white/70">
+            <Text className="text-body font-semibold text-white">{targetName(value)}</Text>
+            <Text className="text-label text-white/50">
               {targetCatalogueLabel(value)} · {value.type_label}
             </Text>
           </View>
@@ -48,9 +49,10 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
             }}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${targetName(value)}`}
-            className="py-2 pl-4"
+            android_ripple={ripple.row}
+            className="min-h-[48px] justify-center px-[12px] ios:active:opacity-70"
           >
-            <Text className="text-base font-medium text-cream">Change</Text>
+            <Text className="text-body font-semibold text-cream">Change</Text>
           </Pressable>
         </View>
       </View>
@@ -58,7 +60,7 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
   }
 
   return (
-    <View className="gap-2">
+    <View className="gap-[8px]">
       <TextField
         label={label}
         value={query}
@@ -70,20 +72,24 @@ export function TargetPicker({ label, value, onChange, placeholder = "Search, e.
       />
       {results.isFetching ? <ActivityIndicator color={palette.white} /> : null}
       {search !== "" && settled && results.data?.length === 0 ? (
-        <Text className="text-sm text-white/50">No match. Check the spelling, or leave this empty.</Text>
+        <Text className="text-label text-white/50">No match. Check the spelling, or leave this empty.</Text>
       ) : null}
       {search !== "" && query.trim() !== "" ? results.data?.map((target) => (
         <Pressable
           key={target.id}
           onPress={() => onChange(target)}
           accessibilityRole="button"
-          className="rounded-xl border border-white/10 px-4 py-3 active:bg-white/10"
+          android_ripple={ripple.row}
+          className="flex-row items-center gap-[16px] border-b border-white/10 py-[12px] ios:active:opacity-70"
         >
-          <Text className="text-base text-white">{targetName(target)}</Text>
-          <Text className="text-sm text-white/50">
-            {targetCatalogueLabel(target)} · {target.type_label}
-            {target.constellation ? ` · ${constellationName(target.constellation)}` : ""}
-          </Text>
+          <View className="flex-1 gap-[2px]">
+            <Text className="text-body font-semibold text-white">{targetName(target)}</Text>
+            <Text className="text-label text-white/50">
+              {target.type_label}
+              {target.constellation ? ` in ${constellationName(target.constellation)}` : ""}
+            </Text>
+          </View>
+          <Text className="text-label text-white/70">{targetCatalogueLabel(target).split(" · ")[0]}</Text>
         </Pressable>
       )) : null}
     </View>
