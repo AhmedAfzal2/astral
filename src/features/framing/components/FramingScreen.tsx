@@ -18,7 +18,7 @@ const observer = new Observer(33.645, 72.9917, 0);
 export default function FramingScreen() {
   const dims = useWindowDimensions();
 
-  const catalog = useStarCatalog();
+  const { catalog, tiles } = useStarCatalog();
 
   const { eqjCamera, az, alt, fov, toggleSensors, panStart } =
     useCamera(observer);
@@ -29,7 +29,7 @@ export default function FramingScreen() {
     fov,
     screenHeight: dims.height,
     screenWidth: dims.width,
-    onManualPanStart: panStart, 
+    onManualPanStart: panStart,
   });
 
   return (
@@ -45,7 +45,7 @@ export default function FramingScreen() {
       </View>
       <GestureDetector gesture={gesture}>
         <View style={StyleSheet.absoluteFill}>
-          <SkyCanvas catalog={catalog} eqjCamera={eqjCamera} fov={fov} />
+          <SkyCanvas catalog={catalog} tiles={tiles} eqjCamera={eqjCamera} fov={fov} />
         </View>
       </GestureDetector>
     </View>

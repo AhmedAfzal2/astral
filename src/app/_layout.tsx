@@ -11,6 +11,9 @@ export default function RootLayout() {
     loadStarCatalog().catch((err) => {
       console.error("Failed to preload star catalog:", err);
     });
+    loadStarCatalog().catch((err) => {
+      console.error("Failed to preload star tiles:", err);
+    });
   }, []);
 
   return (

@@ -14,7 +14,7 @@ import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { StarCatalog } from "../../catalog/starReader";
+import { StarCatalog, StarTiles } from "../../catalog/starReader";
 import { TINT_COLORS } from "../config";
 import { EqjCameraBasis, ProjectedStar } from "../types";
 import { buildPathsWorklet } from "../utils/projection";
@@ -37,6 +37,7 @@ const backupFont = matchFont();
 
 export default function useSkyPaths(
   catalog: StarCatalog | null,
+  tiles: StarTiles | null,
   eqjCamera: SharedValue<EqjCameraBasis>,
   fov: SharedValue<number>,
   onFps?: (fps: number) => void,
@@ -46,13 +47,13 @@ export default function useSkyPaths(
   // part of an fps counter for debugging
   const fpsRef = useMemo(() => ({ count: 0, lastTime: 0 }), []);
 
-  const font = useFont(require("@/assets/fonts/SpaceMono-Regular.ttf"), 11);
+  const font = useFont(require("@/assets/fonts/Inter.ttf"), 11);
 
   // to avoid reallocating every frame
   const scratch = useMemo<ScratchPaths>(() => {
     const labelRecorder = Skia.PictureRecorder();
     const labelPaint = Skia.Paint();
-    labelPaint.setColor(Skia.Color("#f088"));
+    labelPaint.setColor(Skia.Color("#f08"));
     return {
       starBuilders: TINT_COLORS.map(() => Skia.PathBuilder.Make()),
       constellationBuilder: Skia.PathBuilder.Make(),
@@ -79,6 +80,7 @@ export default function useSkyPaths(
 
     return buildPathsWorklet(
       catalog,
+      tiles,
       eqjCamera.value,
       fov.value,
       width,

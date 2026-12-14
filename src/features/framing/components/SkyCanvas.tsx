@@ -5,20 +5,22 @@ import { StyleSheet, Text, View } from "react-native";
 import { SharedValue } from "react-native-reanimated";
 import useSkyPaths from "../camera/hooks/useSkyPaths";
 import { EqjCameraBasis } from "../camera/types";
-import { StarCatalog } from "../catalog/starReader";
+import { StarCatalog, StarTiles } from "../catalog/starReader";
 
 const TINT_COLORS = ["#9bb0ff", "#cad7ff", "#f8f7ff", "#ffe2a8", "#ffb27a"];
 
 interface SkyCanvasProps {
   catalog: StarCatalog | null;
+  tiles: StarTiles | null;
   eqjCamera: SharedValue<EqjCameraBasis>;
   fov: SharedValue<number>;
 }
 
-export function SkyCanvas({ catalog, eqjCamera, fov }: SkyCanvasProps) {
+export function SkyCanvas({ catalog, tiles, eqjCamera, fov }: SkyCanvasProps) {
   const [fps, setFps] = useState(0);
   const { constellationPath, starPaths, labelPicture } = useSkyPaths(
     catalog,
+    tiles,
     eqjCamera,
     fov,
     setFps,

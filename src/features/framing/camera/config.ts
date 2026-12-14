@@ -9,6 +9,8 @@ export const TINT_COLORS = [
   "#ffb27a",
 ];
 
+export const MAX_STARS = 10000; // TODO: try to get actual number of max stars
+
 // magnitude limit of stars displayed for a given fov
 export function getDisplayMagLimitWorklet(fov: number): number {
   "worklet";
@@ -20,5 +22,5 @@ export function getDisplayMagLimitWorklet(fov: number): number {
 export function getLabelMagLimitWorklet(fov: number): number {
   "worklet";
   const t = Math.max(0, Math.min(1, (MAX_FOV - fov) / (MAX_FOV - MIN_FOV)));
-  return 1 + t * (3.5 - 1);
+  return 1 + t * (5 - 1);
 }
