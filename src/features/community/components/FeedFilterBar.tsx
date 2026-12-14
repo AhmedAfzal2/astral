@@ -1,57 +1,76 @@
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { X } from "lucide-react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, TextField } from "@/features/auth/components";
 import { TARGET_CATEGORY_LABELS, type TargetCategory } from "@/shared/targets";
-import { palette, withAlpha } from "@/shared/theme";
+import { IconButton } from "./IconButton";
+import { TextTab } from "./TextTab";
 
-const CATEGORIES: TargetCategory[] = ["galaxy", "nebula", "planetary_nebula", "cluster"];
+const CATEGORIES: TargetCategory[] = ["galaxy", "nebula", "cluster", "planetary_nebula"];
 
-type Props = {
+type CategoryTabsProps = {
   category: TargetCategory | null;
-  onCategoryChange: (category: TargetCategory | null) => void;
-  equipment: string;
-  onEquipmentChange: (text: string) => void;
+  onChange: (category: TargetCategory | null) => void;
 };
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function CategoryTabs({ category, onChange }: CategoryTabsProps) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      hitSlop={6}
-      className={`rounded-full px-4 py-2 active:opacity-70 ${selected ? "bg-cream" : "border border-white/25"}`}
-    >
-      <Text className={`text-xs leading-4 ${selected ? "text-ink" : "text-white/70"} font-semibold`}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-export function FeedFilterBar({ category, onCategoryChange, equipment, onEquipmentChange }: Props) {
-  return (
-    <View className="gap-3 pb-5 pt-1">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4">
-        <Chip label="All" selected={category === null} onPress={() => onCategoryChange(null)} />
+    <View className="bg-char pb-[8px]" accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-[24px] px-[16px]">
+        <TextTab label="All" selected={category === null} onPress={() => onChange(null)} />
         {CATEGORIES.map((item) => (
-          <Chip
+          <TextTab
             key={item}
             label={TARGET_CATEGORY_LABELS[item]}
             selected={category === item}
-            onPress={() => onCategoryChange(category === item ? null : item)}
+            onPress={() => onChange(item)}
           />
         ))}
       </ScrollView>
-      <TextInput
-        value={equipment}
-        onChangeText={onEquipmentChange}
-        placeholder="Filter by equipment, e.g. Redcat or 533MC"
-        placeholderTextColor={withAlpha(palette.white, 0.5)}
-        selectionColor={palette.cream}
-        autoCapitalize="none"
-        autoCorrect={false}
-        accessibilityLabel="Filter by equipment"
-        className="mx-4 rounded-full border border-white/25 px-4 py-2.5 text-[15px] text-white"
-      />
     </View>
+  );
+}
+
+type EquipmentFilterProps = {
+  equipment: string;
+  onApply: (equipment: string) => void;
+  onClose: () => void;
+};
+
+/** A panel over the feed. Render it only while it is open, so it always starts from the filter in use. */
+export function EquipmentFilter({ equipment, onApply, onClose }: EquipmentFilterProps) {
+  const insets = useSafeAreaInsets();
+  const [text, setText] = useState(equipment);
+
+  return (
+    <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close filters"
+          className="absolute inset-0 bg-black/60"
+        />
+        <View className="gap-[16px] rounded-t-[16px] bg-char px-[16px] pt-[8px]" style={{ paddingBottom: insets.bottom + 16 }}>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-heading font-semibold text-white">Filter photos</Text>
+            <IconButton icon={X} edge="end" label="Close filters" onPress={onClose} />
+          </View>
+          <TextField
+            label="Telescope, lens or camera"
+            value={text}
+            onChangeText={setText}
+            placeholder="e.g. Redcat or 533MC"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={() => onApply(text.trim())}
+          />
+          <Button title="Show photos" onPress={() => onApply(text.trim())} />
+          <Button title="Clear filter" variant="link" onPress={() => onApply("")} />
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }

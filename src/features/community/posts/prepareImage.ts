@@ -1,3 +1,4 @@
+import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, type ImageRef, SaveFormat } from "expo-image-manipulator";
 
 /** A JPEG ready to upload. */
@@ -78,4 +79,12 @@ export async function prepareImages(uri: string): Promise<{ full: PreparedImage;
     original?.release();
     context.release();
   }
+}
+
+/** Opens the phone's gallery. Null if the user goes back without choosing. */
+export async function choosePhoto(): Promise<{ uri: string; width: number; height: number } | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", quality: 1, exif: false });
+  if (result.canceled) return null;
+  const { uri, width, height } = result.assets[0];
+  return { uri, width, height };
 }

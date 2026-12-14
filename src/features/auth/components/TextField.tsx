@@ -15,10 +15,10 @@ type Props = TextInputProps & {
 export function TextField({ label, error, hint, ...input }: Props) {
   const message: FieldHint | null = error ? { text: error, tone: "error" } : (hint ?? null);
   return (
-    <View className="gap-1">
-      <Text className="text-sm font-medium text-white/70">{label}</Text>
+    <View className="gap-[6px]">
+      <Text className="text-label font-medium text-white/80">{label}</Text>
       <TextInput
-        className={`rounded-xl border px-4 py-3 text-base text-white ${
+        className={`rounded-[12px] border px-[14px] py-[10px] text-body text-white ${
           message?.tone === "error" ? "border-red-400" : message?.tone === "success" ? "border-green-400" : "border-white/25"
         }`}
         placeholderTextColor={withAlpha(palette.white, 0.5)}
@@ -27,7 +27,7 @@ export function TextField({ label, error, hint, ...input }: Props) {
         {...input}
       />
       {message ? (
-        <Text className={`text-sm ${HINT_COLORS[message.tone]}`} accessibilityLiveRegion="polite">
+        <Text className={`text-label ${HINT_COLORS[message.tone]}`} accessibilityLiveRegion="polite">
           {message.text}
         </Text>
       ) : null}

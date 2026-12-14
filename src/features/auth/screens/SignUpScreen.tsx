@@ -76,7 +76,7 @@ export function SignUpScreen() {
       />
       <FormMessage message={message} />
       <Button title="Create account" onPress={submit} busy={busy} />
-      <Button title="Already have an account? Sign in" variant="link" onPress={() => router.replace("/community/sign-in")} />
+      <Button title="I already have an account" variant="link" onPress={() => router.replace("/community/sign-in")} />
     </AuthScreen>
   );
 }
