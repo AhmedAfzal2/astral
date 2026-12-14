@@ -51,7 +51,7 @@ export async function fetchPost(id: string): Promise<Result<Post | null>> {
 
 export type NewPost = PostDetails & {
   target_id: string | null;
-  /** Send the photo to Astrometry.net to find where in the sky it is. */
+  /** Send the photo to be plate solved, to find where in the sky it is. */
   solve_requested: boolean;
   /** Already rounded to one decimal place, or null to leave the location out. */
   latitude: number | null;

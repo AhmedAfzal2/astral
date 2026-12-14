@@ -1,7 +1,8 @@
 // Tests the sky mapping used by plate solving (supabase/functions/plate-solve/wcs.ts) against a
 // real Astrometry.net result: job 12000000, a public photo near the Running Man Nebula. The
 // fixtures are that job's WCS file, calibration and annotations, downloaded from
-// nova.astrometry.net.
+// nova.astrometry.net. Steersman's answers (steersman.ts) are tested with the ones it gave for two
+// public Wikimedia Commons photos: Antares (with lens distortion) and the Pleiades, mirrored.
 // Usage: node scripts/plate-solve-tests/run.js
 
 const { spawnSync } = require("child_process");
@@ -23,12 +24,15 @@ const compiled = spawnSync(
     "--target", "es2020",
     "--strict",
     "--skipLibCheck",
+    "--rewriteRelativeImportExtensions",
     path.join(root, "supabase/functions/plate-solve/wcs.ts"),
+    path.join(root, "supabase/functions/plate-solve/steersman.ts"),
   ],
   { stdio: "inherit" },
 );
 if (compiled.status !== 0) process.exit(compiled.status ?? 1);
 const w = require(path.join(outDir, "wcs.js"));
+const steersman = require(path.join(outDir, "steersman.js"));
 fs.rmSync(outDir, { recursive: true, force: true });
 
 let failures = 0;
@@ -109,6 +113,44 @@ try {
   refused = true;
 }
 check("other projections are refused", refused);
+
+for (const name of ["antares", "pleiades-mirrored"]) {
+  const reply = JSON.parse(fs.readFileSync(fixture(`steersman-${name}.json`), "utf8"));
+  const { wcs: mapping, calibration: position } = steersman.readSolved(reply);
+  const { width, height } = reply.solution;
+
+  // The outline has the same number of points on each side, clockwise from the top left corner.
+  const outline = reply.sky_footprint.boundary;
+  const side = (outline.length - 1) / 4;
+  let worst = 0;
+  outline.forEach(([ra, dec], i) => {
+    const along = (i % side) / side;
+    const [x, y] = [
+      [width * along, 0],
+      [width, height * along],
+      [width * (1 - along), height],
+      [0, height * (1 - along)],
+    ][Math.floor(i / side) % 4];
+    const pixel = w.skyToPixel(mapping, ra, dec);
+    worst = Math.max(worst, Math.hypot(pixel.x - 0.5 - x, pixel.y - 0.5 - y));
+  });
+  check(`Steersman ${name}: the whole image outline lands within 0.01 pixel`, worst < 0.01, worst.toFixed(4));
+
+  const target = catalogue[name === "antares" ? "NGC 6121" : "Mel 22"];
+  const separation = Math.hypot((target.ra_deg - position.ra) * Math.cos(position.dec * (Math.PI / 180)), target.dec_deg - position.dec);
+  check(`Steersman ${name}: ${target.designation} is in the frame and the search radius`,
+    separation < position.radius && w.isInFrame(mapping, w.skyToPixel(mapping, target.ra_deg, target.dec_deg)));
+
+  const changed = structuredClone(reply);
+  changed.solution.roll_deg += 5;
+  let rejected = false;
+  try {
+    steersman.readSolved(changed);
+  } catch {
+    rejected = true;
+  }
+  check(`Steersman ${name}: an answer that does not fit its outline is refused`, rejected);
+}
 
 console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

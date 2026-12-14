@@ -53,9 +53,12 @@ export function AboutScreen() {
         <Body>
           When &quot;Find what&apos;s in this photo&quot; is on, the photo is sent to Astrometry.net to work out
           where it is in the sky. It is sent privately: not listed publicly, and not for others to use or change.
+          If Astrometry.net is unavailable or finds no match, the photo is sent to Steersman, which does not store
+          it.
         </Body>
         <Body>Lang, Hogg, Mierle, Blanton &amp; Roweis 2010, The Astronomical Journal 139, 1782.</Body>
         <ExternalLink href="https://nova.astrometry.net">nova.astrometry.net</ExternalLink>
+        <ExternalLink href="https://solve.steersman.com">solve.steersman.com</ExternalLink>
       </Credit>
       <Credit title="Object names">
         <Body>Common names of objects were checked against Wikipedia.</Body>
