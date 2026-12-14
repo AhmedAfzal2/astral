@@ -43,7 +43,7 @@ const SOLVE_COLUMNS = [
   "solve_status", "solve_attempts", "solve_error", "solve_claimed_at", "solve_submitted_at",
   "astrometry_submission_id", "astrometry_job_id", "solved_at", "sky_ra_deg", "sky_dec_deg",
   "sky_radius_deg", "field_width_deg", "field_height_deg", "pixel_scale_arcsec", "orientation_deg",
-  "parity", "wcs",
+  "parity", "wcs", "steersman_tried",
 ];
 
 function checkSignedInSolvePermissions() {

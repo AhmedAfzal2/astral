@@ -1,5 +1,5 @@
 /**
- * The sky mapping (FITS World Coordinate System) Astrometry.net returns for a solved photo: a
+ * The sky mapping (FITS World Coordinate System) of a solved photo: a
  * gnomonic (TAN) projection with SIP distortion terms. Follows Calabretta & Greisen 2002 (FITS
  * paper II) and Shupe et al. 2005 (the SIP convention). Pixel positions use the FITS convention:
  * the centre of the first pixel is 1, 1.
@@ -21,7 +21,7 @@ export type Wcs = {
   /** Inverse SIP terms, sky to pixel: ap[p][q] multiplies u^p v^q. Empty without distortion. */
   ap: number[][];
   bp: number[][];
-  /** Forward SIP terms, pixel to sky. */
+  /** Forward SIP terms, pixel to sky. Steersman does not give these, so they are empty for its results. */
   a: number[][];
   b: number[][];
 };

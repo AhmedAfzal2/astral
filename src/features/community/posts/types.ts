@@ -51,7 +51,7 @@ export type PhotoObject = { id: string; name: string; type_label: string; x: num
 
 /**
  * Plate solving progress: waiting to be sent, being sent, sent to Astrometry.net, done, given
- * up, or not asked for.
+ * up, or not asked for. Photos solved by Steersman go from being sent straight to done.
  */
 export type SolveStatus = "pending" | "submitting" | "submitted" | "solved" | "failed" | "skipped";
 
