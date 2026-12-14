@@ -1,5 +1,5 @@
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { countPosts, createPost, deletePost, FEED_PAGE_SIZE, fetchFeed, fetchPost, type NewPost, setStar } from "./postsApi";
+import { countPosts, createPost, deletePost, FEED_PAGE_SIZE, fetchFeed, fetchPost, fetchProfileTotals, type NewPost, setStar } from "./postsApi";
 import type { PreparedImage } from "./prepareImage";
 import type { FeedCursor, FeedFilters, Post, SolveStatus } from "./types";
 
@@ -9,6 +9,7 @@ const SOLVING: SolveStatus[] = ["pending", "submitting", "submitted"];
 const SOLVING_REFRESH_MS = 20_000;
 const POST_KEY = "post";
 const POST_COUNT_KEY = "postCount";
+const PROFILE_TOTALS_KEY = "profileTotals";
 const STAR_KEY = "star";
 
 /** The feed for the given filters, a page at a time, refreshed while any shown photo is being solved. */
@@ -74,6 +75,17 @@ export function usePostCount(filters: Pick<FeedFilters, "targetId" | "authorId">
   });
 }
 
+export function useProfileTotals(userId: string) {
+  return useQuery({
+    queryKey: [PROFILE_TOTALS_KEY, userId],
+    queryFn: async () => {
+      const result = await fetchProfileTotals(userId);
+      if (!result.ok) throw new Error(result.message);
+      return result.value;
+    },
+  });
+}
+
 function usePostsChanged() {
   const queryClient = useQueryClient();
   return () =>
@@ -81,6 +93,7 @@ function usePostsChanged() {
       queryClient.invalidateQueries({ queryKey: [FEED_KEY] }),
       queryClient.invalidateQueries({ queryKey: [POST_KEY] }),
       queryClient.invalidateQueries({ queryKey: [POST_COUNT_KEY] }),
+      queryClient.invalidateQueries({ queryKey: [PROFILE_TOTALS_KEY] }),
     ]);
 }
 
@@ -150,6 +163,7 @@ export function useToggleStar() {
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: [FEED_KEY] }),
           queryClient.invalidateQueries({ queryKey: [POST_KEY] }),
+          queryClient.invalidateQueries({ queryKey: [PROFILE_TOTALS_KEY] }),
         ]);
       }
     },

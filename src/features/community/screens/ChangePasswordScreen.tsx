@@ -1,7 +1,7 @@
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
-import { Button, FormMessage, TextField } from "@/features/auth/components";
+import { Alert } from "react-native";
+import { AuthScreen, Button, FormMessage, TextField } from "@/features/auth/components";
 import {
   changePassword,
   MIN_PASSWORD_LENGTH,
@@ -44,9 +44,9 @@ export function ChangePasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-char" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
-      <Stack.Screen options={{ title: "Change password" }} />
-      <ScrollView contentContainerClassName="gap-4 p-6 pb-12" keyboardShouldPersistTaps="handled">
+    <>
+      <Stack.Screen options={{ title: "" }} />
+      <AuthScreen title="Change password" subtitle="Enter your current password, then choose a new one.">
         {/* Read-only, so password managers update the password of the right account. */}
         <TextField label="Account" value={email} editable={false} autoComplete="username" textContentType="username" />
         <TextField
@@ -88,8 +88,8 @@ export function ChangePasswordScreen() {
           onSubmitEditing={submit}
         />
         <FormMessage message={message} />
-        <Button title="Change password" onPress={submit} busy={busy} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button title="Save password" onPress={submit} busy={busy} />
+      </AuthScreen>
+    </>
   );
 }
