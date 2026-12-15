@@ -5,4 +5,5 @@
  * - useRotationMatrix → the phone's rotation matrix in East-North-Up, on the UI thread (shared value)
  */
 export { useRotationMatrix } from "./hooks/useRotationMatrix";
+export { useObserverLocation } from "./hooks/useObserverLocation";
 export type { RotationMatrix } from "./types";
