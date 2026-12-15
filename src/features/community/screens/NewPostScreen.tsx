@@ -198,7 +198,7 @@ export function NewPostScreen() {
       <TargetPicker label="Object (optional)" value={target} onChange={setTarget} />
       <SwitchRow
         title="Find what's in this photo"
-        detail="Sends your photo privately to Astrometry.net to work out where in the sky it is."
+        detail="Sends your photo privately to Astrometry.net, or to Steersman if that fails, to work out where in the sky it is."
         value={solve}
         onChange={setSolve}
         disabled={busy}
