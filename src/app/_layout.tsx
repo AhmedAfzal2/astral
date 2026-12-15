@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import "../../global.css";
 
-import { loadStarCatalog } from "@/features/framing/starReader";
+import { loadStarCatalog } from "@/features/framing/catalog/starReader";
 import { QueryProvider } from "@/shared/query/QueryProvider";
 import { Toaster } from "@/shared/ui/toast";
 import { useEffect } from "react";
@@ -12,6 +12,9 @@ export default function RootLayout() {
   useEffect(() => {
     loadStarCatalog().catch((err) => {
       console.error("Failed to preload star catalog:", err);
+    });
+    loadStarCatalog().catch((err) => {
+      console.error("Failed to preload star tiles:", err);
     });
   }, []);
 

@@ -7,7 +7,4 @@ const config = withNativeWind(getDefaultConfig(__dirname), {
 
 config.resolver.assetExts.push("bin");
 
-console.log("METRO ASSET EXTS:", config.resolver.assetExts);
-console.log("METRO ROOT:", __dirname);
-
 module.exports = config;
