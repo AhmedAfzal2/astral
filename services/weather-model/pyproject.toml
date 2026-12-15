@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "astral-weather-model"
+version = "0.1.0"
+description = "Trains, evaluates and packages Astral's cloud model (3 sky classes + clear-window probability)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Sibling package (services/weather-dataset): feature builder + model aggregates, so
+    # training and the live API compute features with the same code.
+    # Installed from the local folder via requirements-dev.txt, never from PyPI.
+    "astral-weather-dataset",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=15",
+    "lightgbm>=4.3",
+    "scikit-learn>=1.4",
+]
+
+[project.optional-dependencies]
+report = ["matplotlib>=3.8"]
+dev = ["pytest>=8.0", "ruff>=0.6", "matplotlib>=3.8"]
+
+[project.scripts]
+weather-model = "weather_model.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/weather_model"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -11,6 +11,8 @@ export default function AuthLayout() {
         headerTintColor: palette.white,
         contentStyle: { backgroundColor: palette.char },
       }}
-    />
+    >
+      <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+    </Stack>
   );
 }

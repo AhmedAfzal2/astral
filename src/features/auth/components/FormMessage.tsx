@@ -9,8 +9,8 @@ const STYLES = {
 export function FormMessage({ message, kind = "error" }: { message: string | null; kind?: "error" | "info" }) {
   if (!message) return null;
   return (
-    <View className={`rounded-xl border p-3 ${STYLES[kind].box}`} accessibilityLiveRegion="polite">
-      <Text className={`text-sm ${STYLES[kind].text}`}>{message}</Text>
+    <View className={`rounded-[12px] border p-[12px] ${STYLES[kind].box}`} accessibilityLiveRegion="polite">
+      <Text className={`text-label ${STYLES[kind].text}`}>{message}</Text>
     </View>
   );
 }

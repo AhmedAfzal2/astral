@@ -2,7 +2,7 @@ import { randomUUID } from "expo-crypto";
 import { authErrorMessage, type Result } from "@/shared/auth";
 import { supabase } from "@/shared/backend/supabase";
 import type { PreparedImage } from "./prepareImage";
-import type { FeedCursor, FeedFilters, Post } from "./types";
+import type { FeedCursor, FeedFilters, Post, ProfileTotals } from "./types";
 import type { PostDetails } from "./validation";
 
 const BUCKET = "post-images";
@@ -51,7 +51,7 @@ export async function fetchPost(id: string): Promise<Result<Post | null>> {
 
 export type NewPost = PostDetails & {
   target_id: string | null;
-  /** Send the photo to Astrometry.net to find where in the sky it is. */
+  /** Send the photo to be plate solved, to find where in the sky it is. */
   solve_requested: boolean;
   /** Already rounded to one decimal place, or null to leave the location out. */
   latitude: number | null;
@@ -109,6 +109,24 @@ export async function countPosts(filters: Pick<FeedFilters, "targetId" | "author
     author: filters.authorId ?? null,
   });
   return error ? failure(error) : { ok: true, value: data as number };
+}
+
+/** A person's photos, different objects, total exposure and stars received. */
+export async function fetchProfileTotals(userId: string): Promise<Result<ProfileTotals>> {
+  const { data, error } = await supabase
+    .from("posts")
+    .select("target_id, total_exposure_s, reactions(count)")
+    .eq("user_id", userId);
+  if (error) return failure(error);
+  return {
+    ok: true,
+    value: {
+      photos: data.length,
+      objects: new Set(data.map((post) => post.target_id).filter(Boolean)).size,
+      exposureSeconds: data.reduce((sum, post) => sum + (post.total_exposure_s ?? 0), 0),
+      stars: data.reduce((sum, post) => sum + (post.reactions[0]?.count ?? 0), 0),
+    },
+  };
 }
 
 /** Stars a post, or takes the star back. Doing either twice has the same result as once. */

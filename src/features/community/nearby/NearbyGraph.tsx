@@ -1,38 +1,56 @@
-import { Canvas, Circle, DashPathEffect, Line, vec } from "@shopify/react-native-skia";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { palette, withAlpha } from "@/shared/theme";
-import { Avatar } from "../components/Avatar";
-import { type NearbyPerson, offsetKm, sharedTargetLinks } from "./sampleNearby";
+import { PersonPin, PHOTO_PIN, YOU_DOT, YouPin } from "./NearbyPins";
+import { type NearbyPerson, offsetKm, sharedObjectLinks } from "./sampleNearby";
 
 const RINGS_KM = [10, 25, 50];
-const MAX_KM = 60;
-const AVATAR = 40;
-const ME_AVATAR = 52;
-
-type Me = { username: string | null; avatar_path: string | null };
+const MAX_KM = 50;
+const PIN_WIDTH = 100;
+const LINE_WIDTH = 1.5;
+/** Space kept free around the largest ring. */
+const MARGIN = 12;
 
 type Props = {
   center: { latitude: number; longitude: number };
-  me: Me;
   people: NearbyPerson[];
   selectedId: string | null;
   onSelect: (person: NearbyPerson | null) => void;
 };
 
+type Point = { x: number; y: number };
+
+/** A straight line between two points: a thin bar, turned around its middle. */
+function Link({ from, to, opacity }: { from: Point; to: Point; opacity: number }) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  return (
+    <View
+      className="absolute bg-cream"
+      style={{
+        left: (from.x + to.x - length) / 2,
+        top: (from.y + to.y - LINE_WIDTH) / 2,
+        width: length,
+        height: LINE_WIDTH,
+        opacity,
+        transform: [{ rotate: `${Math.atan2(to.y - from.y, to.x - from.x)}rad` }],
+      }}
+    />
+  );
+}
+
 /**
  * You in the middle and nearby people around you, in their real direction (north up). Distance
  * is drawn on a square root scale so close people are not crowded into the middle. Lines join
- * people who have photographed the same objects.
+ * people who have photographed the same object.
  */
-export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props) {
+export function NearbyGraph({ center, people, selectedId, onSelect }: Props) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   const layout = useMemo(() => {
     if (!size) return null;
     const cx = size.width / 2;
     const cy = size.height / 2;
-    const maxRadius = Math.min(size.width, size.height) / 2 - AVATAR;
+    // The pin of someone on the largest ring reaches past it, so it also has to fit in the height.
+    const maxRadius = Math.min(cx - MARGIN, cy - PHOTO_PIN);
     const radiusFor = (km: number) => maxRadius * Math.sqrt(Math.min(km, MAX_KM) / MAX_KM);
     const points = new Map(
       people.map((person) => {
@@ -44,94 +62,70 @@ export function NearbyGraph({ center, me, people, selectedId, onSelect }: Props)
     return { cx, cy, radiusFor, points };
   }, [size, people, center]);
 
-  const links = useMemo(() => sharedTargetLinks(people), [people]);
+  const links = useMemo(() => sharedObjectLinks(people), [people]);
 
   return (
-    <Pressable
-      className="flex-1 bg-char"
-      onPress={() => onSelect(null)}
-      onLayout={(event) => setSize(event.nativeEvent.layout)}
-      accessible={false}
-    >
-      {layout ? (
-        <>
-          <Canvas style={{ flex: 1 }}>
-            {RINGS_KM.map((km) => (
-              <Circle key={km} cx={layout.cx} cy={layout.cy} r={layout.radiusFor(km)} style="stroke" strokeWidth={1} color={withAlpha("#FFFFFF", 0.15)}>
-                <DashPathEffect intervals={[4, 6]} />
-              </Circle>
-            ))}
-            {people.map((person) => {
-              const point = layout.points.get(person.id)!;
-              const active = selectedId === null || selectedId === person.id;
+    <Pressable className="flex-1 bg-char" onPress={() => onSelect(null)} accessible={false}>
+      <View className="flex-1" onLayout={(event) => setSize(event.nativeEvent.layout)}>
+        {layout ? (
+          <>
+            {RINGS_KM.map((km) => {
+              const r = layout.radiusFor(km);
               return (
-                <Line
-                  key={person.id}
-                  p1={vec(layout.cx, layout.cy)}
-                  p2={vec(point.x, point.y)}
-                  strokeWidth={1}
-                  color={withAlpha("#FFFFFF", active ? 0.25 : 0.06)}
+                <View
+                  key={km}
+                  className="absolute rounded-full border border-white/10"
+                  style={{ left: layout.cx - r, top: layout.cy - r, width: r * 2, height: r * 2 }}
                 />
               );
             })}
-            {links.map(({ a, b, shared }) => {
-              const pa = layout.points.get(a.id)!;
-              const pb = layout.points.get(b.id)!;
+            {links.map(({ a, b }) => {
               const active = selectedId === null || selectedId === a.id || selectedId === b.id;
               return (
-                <Line
+                <Link
                   key={`${a.id}-${b.id}`}
-                  p1={vec(pa.x, pa.y)}
-                  p2={vec(pb.x, pb.y)}
-                  strokeWidth={1 + shared.length}
-                  color={withAlpha(palette.cream, active ? 0.7 : 0.12)}
+                  from={layout.points.get(a.id)!}
+                  to={layout.points.get(b.id)!}
+                  opacity={active ? 0.55 : 0.15}
                 />
               );
             })}
-          </Canvas>
 
-          {RINGS_KM.map((km) => (
-            <Text
-              key={km}
-              className="absolute text-[10px] text-white/40"
-              style={{ left: layout.cx + 4, top: layout.cy - layout.radiusFor(km) - 14 }}
-            >
-              {km} km
-            </Text>
-          ))}
-
-          <View
-            className="absolute rounded-full bg-tide p-0.5"
-            style={{ left: layout.cx - ME_AVATAR / 2 - 2, top: layout.cy - ME_AVATAR / 2 - 2 }}
-            accessibilityLabel="You"
-          >
-            <Avatar path={me.avatar_path} username={me.username} size={ME_AVATAR} />
-          </View>
-
-          {people.map((person) => {
-            const point = layout.points.get(person.id)!;
-            const selected = person.id === selectedId;
-            return (
-              <Pressable
-                key={person.id}
-                onPress={() => onSelect(person)}
-                accessibilityRole="button"
-                accessibilityLabel={`${person.username}, about ${Math.round(point.distance)} km away`}
-                hitSlop={6}
-                className="absolute items-center"
-                style={{ left: point.x - 50, top: point.y - AVATAR / 2 - 2, width: 100 }}
+            {RINGS_KM.map((km) => (
+              <Text
+                key={km}
+                className="absolute w-full text-center text-caption text-white/50"
+                style={{ top: layout.cy - layout.radiusFor(km) - 18 }}
               >
-                <View className={`rounded-full p-0.5 ${selected ? "bg-cream" : "bg-white/80"}`}>
-                  <Avatar path={person.avatar_path} username={person.username} size={AVATAR} />
-                </View>
-                <Text className="mt-0.5 text-[11px] font-medium text-white" numberOfLines={1}>
-                  {person.username}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </>
-      ) : null}
+                {km} km
+              </Text>
+            ))}
+
+            <View className="absolute w-full" style={{ top: layout.cy - YOU_DOT / 2 }}>
+              <YouPin />
+            </View>
+
+            {people.map((person) => {
+              const point = layout.points.get(person.id)!;
+              return (
+                <Pressable
+                  key={person.id}
+                  onPress={() => onSelect(person)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${person.username}, about ${Math.round(point.distance)} km away`}
+                  className="absolute"
+                  style={{ left: point.x - PIN_WIDTH / 2, top: point.y - PHOTO_PIN / 2, width: PIN_WIDTH }}
+                >
+                  <PersonPin person={person} selected={person.id === selectedId} />
+                </Pressable>
+              );
+            })}
+          </>
+        ) : null}
+      </View>
+      <Text className="px-[16px] pb-[20px] text-center text-label text-white/70">
+        A line joins two people who photographed the same object.
+      </Text>
     </Pressable>
   );
 }

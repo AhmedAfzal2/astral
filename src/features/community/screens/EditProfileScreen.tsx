@@ -61,27 +61,29 @@ export function EditProfileScreen() {
   return (
     <KeyboardAvoidingView className="flex-1 bg-char" behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}>
       <Stack.Screen options={{ title: "Edit profile" }} />
-      <ScrollView contentContainerClassName="gap-4 p-6 pb-12" keyboardShouldPersistTaps="handled">
-        <View className="items-center gap-1">
+      <ScrollView contentContainerClassName="gap-[16px] px-[16px] pb-[32px] pt-[12px]" keyboardShouldPersistTaps="handled">
+        <View className="flex-row items-center gap-[8px]">
           <View>
-            <Avatar path={current?.avatar_path ?? null} username={current?.username ?? null} size={112} />
+            <Avatar path={current?.avatar_path ?? null} username={current?.username ?? null} size={72} />
             {avatar.isPending ? (
               <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
                 <ActivityIndicator color="white" />
               </View>
             ) : null}
           </View>
-          <Button
-            title={current?.avatar_path ? "Change photo" : "Add a photo"}
-            variant="link"
-            onPress={choosePhoto}
-            disabled={avatar.isPending}
-          />
-          {current?.avatar_path ? (
-            <Button title="Remove photo" variant="link" onPress={confirmRemovePhoto} disabled={avatar.isPending} />
-          ) : null}
-          <FormMessage message={avatar.error?.message ?? null} />
+          <View className="items-start">
+            <Button
+              title={current?.avatar_path ? "Change photo" : "Add a photo"}
+              variant="link"
+              onPress={choosePhoto}
+              disabled={avatar.isPending}
+            />
+            {current?.avatar_path ? (
+              <Button title="Remove photo" variant="quiet" onPress={confirmRemovePhoto} disabled={avatar.isPending} />
+            ) : null}
+          </View>
         </View>
+        <FormMessage message={avatar.error?.message ?? null} />
         <TextField
           label="Username"
           value={username}
@@ -98,7 +100,7 @@ export function EditProfileScreen() {
           maxLength={20}
         />
         <TextField
-          label={`Bio (optional, up to ${MAX_BIO_LENGTH} characters)`}
+          label={`Bio (up to ${MAX_BIO_LENGTH} characters)`}
           value={bio}
           onChangeText={(text) => {
             setBio(text);

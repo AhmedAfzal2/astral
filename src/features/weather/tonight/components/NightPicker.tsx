@@ -2,13 +2,13 @@ import { View } from "react-native";
 
 import { AppText, Pill } from "@/shared/ui";
 
-import { nightLabel } from "../nights";
+import { type NightRef, nightLabel } from "../nights";
 
 type Props = {
-  nights: Date[];
+  nights: NightRef[];
   selected: number;
   onSelect: (index: number) => void;
-  /** Rating colour per night (filled in step 2 from the forecast). */
+  /** Rating colour per night, once its forecast has loaded. */
   dotColors?: (string | undefined)[];
 };
 
@@ -18,20 +18,20 @@ export function NightPicker({ nights, selected, onSelect, dotColors }: Props) {
     <View className="flex-row gap-2" accessibilityRole="tablist">
       {nights.map((night, i) => {
         const isSelected = i === selected;
-        const label = nightLabel(night, i);
+        const label = nightLabel(night);
         const dot = dotColors?.[i];
         return (
           <Pill
-            key={night.toISOString()}
+            key={night.iso}
             selected={isSelected}
             onPress={() => onSelect(i)}
             accessibilityLabel={label}
             className="flex-1"
           >
-            <AppText variant="caption" tone={isSelected ? "inverse" : "muted"} className="font-semibold">
+            <AppText variant="body" tone={isSelected ? "inverse" : "muted"} className="font-semibold">
               {label}
             </AppText>
-            {dot && <View className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} />}
+            {dot && <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dot }} />}
           </Pill>
         );
       })}
