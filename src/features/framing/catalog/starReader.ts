@@ -210,12 +210,15 @@ export function parseStarTiles(buffer: ArrayBuffer): StarTiles {
   const sinRadii = new Float32Array(tileCount);
   const cosRadii = new Float32Array(tileCount);
 
-  const mag = new Float32Array(tileCount);
+  const mag = new Float32Array(starCount);
+  const tileMinMag = new Float32Array(tileCount);
+
+  for (let i = 0; i < starCount; i++) mag[i] = mag100[i] * 0.01;
 
   for (let i = 0; i < tileCount; i++) {
     sinRadii[i] = Math.sin(radii[i]);
     cosRadii[i] = Math.cos(radii[i]);
-    mag[i] = mag100[i] * 0.01;
+    tileMinMag[i] = 0;
   }
 
   return {

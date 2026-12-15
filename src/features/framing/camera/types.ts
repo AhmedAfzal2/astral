@@ -26,6 +26,7 @@ export interface EqjCameraBasis {
 export interface ProjectedStar {
   x: number;
   y: number;
+  onScreen: boolean;
   radius: number; // -1 if off-screen or too dim to draw as a dot
 }
 

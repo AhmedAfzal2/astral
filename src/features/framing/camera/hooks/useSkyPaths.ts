@@ -15,12 +15,12 @@ import { useWindowDimensions } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { StarCatalog, StarTiles } from "../../catalog/starReader";
-import { TINT_COLORS } from "../config";
 import { EqjCameraBasis, ProjectedStar } from "../types";
 import { buildPathsWorklet } from "../utils/projection";
+import { createStarBatch, StarBatch, StarSprites } from "../utils/starBatch";
 
 export interface ScratchPaths {
-  starBuilders: SkPathBuilder[];
+  starBatch: StarBatch;
   constellationBuilder: SkPathBuilder;
   starOut: ProjectedStar;
   labelRecorder: SkPictureRecorder;
@@ -28,7 +28,7 @@ export interface ScratchPaths {
 }
 
 export interface Paths {
-  starPaths: SkPath[];
+  stars: StarSprites;
   constellationPath: SkPath;
   labelPicture: SkPicture;
 }
@@ -55,9 +55,9 @@ export default function useSkyPaths(
     const labelPaint = Skia.Paint();
     labelPaint.setColor(Skia.Color("#f08"));
     return {
-      starBuilders: TINT_COLORS.map(() => Skia.PathBuilder.Make()),
+      starBatch: createStarBatch(),
       constellationBuilder: Skia.PathBuilder.Make(),
-      starOut: { x: 0, y: 0, radius: -1 } as ProjectedStar,
+      starOut: { x: 0, y: 0, onScreen: false, radius: -1 } as ProjectedStar,
       labelRecorder,
       labelPaint,
     };
@@ -88,23 +88,20 @@ export default function useSkyPaths(
       scratch,
       font ?? backupFont,
     );
-  }, [catalog, width, height, onFps]);
+  }, [catalog, tiles, font, width, height, onFps]);
 
   // Individual DerivedValues so Skia <Path> components bind directly on the GPU/UI thread
   const constellationPath = useDerivedValue(
     () => skyData.value.constellationPath,
   );
-  const starPath0 = useDerivedValue(() => skyData.value.starPaths[0]);
-  const starPath1 = useDerivedValue(() => skyData.value.starPaths[1]);
-  const starPath2 = useDerivedValue(() => skyData.value.starPaths[2]);
-  const starPath3 = useDerivedValue(() => skyData.value.starPaths[3]);
-  const starPath4 = useDerivedValue(() => skyData.value.starPaths[4]);
-
+  const starTransforms = useDerivedValue(() => skyData.value.stars.transforms);
+  const starSprites = useDerivedValue(() => skyData.value.stars.sprites);
   const labelPicture = useDerivedValue(() => skyData.value.labelPicture);
 
   return {
     constellationPath,
-    starPaths: [starPath0, starPath1, starPath2, starPath3, starPath4],
+    starTransforms,
+    starSprites,
     labelPicture,
   };
 }

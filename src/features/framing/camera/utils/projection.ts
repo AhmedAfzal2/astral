@@ -1,25 +1,30 @@
 // This file is very optimized so the code is difficult to read
 import { SkFont, Skia } from "@shopify/react-native-skia";
 import { StarCatalog, StarTiles } from "../../catalog/starReader";
-import { getLabelMagLimitWorklet } from "../config";
+import { getLabelMagLimitWorklet, GLOW_CORE } from "../config";
 import { Paths, ScratchPaths } from "../hooks/useSkyPaths";
 import { EqjCameraBasis } from "../types";
 import { addConstellationLinesWorklet, xsBuf, ysBuf } from "./constellations";
 import { createLabelFrameWorklet, tryPlaceLabelWorklet } from "./labels";
+import {
+  addStarWorklet,
+  beginStarBatchWorklet,
+  finishStarBatchWorklet,
+} from "./starBatch";
 import { createProjectionFrameWorklet, projectStarWorklet } from "./stars";
-import { addTileStarsToPathsWorklet } from "./tiles";
+import { addTileStarsWorklet } from "./tiles";
 
 function finishPathsWorklet(scratch: ScratchPaths): Paths {
   "worklet";
   return {
-    starPaths: scratch.starBuilders.map((b) => b.build()),
+    stars: finishStarBatchWorklet(scratch.starBatch),
     constellationPath: scratch.constellationBuilder.build(),
     labelPicture: scratch.labelRecorder.finishRecordingAsPicture(),
   };
 }
 
 /**
- * Builds the star paths to draw on the canvas. Runs once every frame.
+ * Records everything to draw on the canvas. Runs once every frame.
  */
 export function buildPathsWorklet(
   catalog: StarCatalog | null,
@@ -32,10 +37,10 @@ export function buildPathsWorklet(
   labelFont: SkFont,
 ): Paths {
   "worklet";
-  const { starBuilders, constellationBuilder, starOut } = scratch;
+  const { starBatch, constellationBuilder, starOut } = scratch;
 
-  for (let t = 0; t < starBuilders.length; t++) starBuilders[t].reset();
   constellationBuilder.reset();
+  beginStarBatchWorklet(starBatch);
 
   const labelCanvas = scratch.labelRecorder.beginRecording(
     Skia.XYWHRect(0, 0, sWidth, sHeight),
@@ -66,7 +71,6 @@ export function buildPathsWorklet(
       easts[i],
       norths[i],
       ups[i],
-      mag,
       isConstellationStar,
       frame,
       starOut,
@@ -77,17 +81,26 @@ export function buildPathsWorklet(
       continue;
     }
 
-    if (mag > labels.magLimit) labelsDone = true;
-    if (!labelsDone) tryPlaceLabelWorklet(labels, i, starOut);
-
-    const { x, y, radius } = starOut;
+    const { x, y } = starOut;
     xsBuf[i] = x;
     ysBuf[i] = y;
 
-    if (radius > 0) starBuilders[catalog.tints[i]].addCircle(x, y, radius);
+    if (starOut.onScreen && mag < frame.maxMag) {
+      const glowRadius = addStarWorklet(
+        starBatch,
+        x,
+        y,
+        frame.maxMag - mag,
+        catalog.tints[i],
+      );
+      starOut.radius = glowRadius * GLOW_CORE; // labels sit next to the core
+    }
+
+    if (mag > labels.magLimit) labelsDone = true;
+    if (!labelsDone) tryPlaceLabelWorklet(labels, i, starOut);
   }
 
-  if (tiles) addTileStarsToPathsWorklet(starBuilders, tiles, frame, starOut);
+  if (tiles) addTileStarsWorklet(starBatch, tiles, frame);
 
   addConstellationLinesWorklet(
     catalog.lines,
