@@ -63,9 +63,9 @@ def create_app(
     ) -> schemas.Forecast:
         s: Settings = request.app.state.settings
         now = datetime.now(UTC)
-        night = night or astro.night_of(now, lon)
+        night = night or astro.night_of(now, lon, lat, s.dark_sun_alt_deg)
         try:
-            check_night(night, lon, now, s.max_nights_ahead)
+            check_night(night, lat, lon, now, s.max_nights_ahead, s.dark_sun_alt_deg)
             return build_forecast(lat, lon, night, request.app.state.fetcher,
                                   request.app.state.predictor,
                                   dark_sun_alt_deg=s.dark_sun_alt_deg, now=now)

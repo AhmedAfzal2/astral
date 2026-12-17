@@ -18,7 +18,7 @@ export function TonightScreen() {
   const target = useSelectedTarget((s) => s.target);
   const setTarget = useSelectedTarget((s) => s.setTarget);
   const now = useNow(WEATHER_CONFIG.skyRefreshMs);
-  const nights = upcomingNights(now, place.longitude, WEATHER_CONFIG.nightsAhead + 1);
+  const nights = upcomingNights(now, place, WEATHER_CONFIG.nightsAhead + 1);
   const forecasts = useNightForecasts(
     place.latitude,
     place.longitude,

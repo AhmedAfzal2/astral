@@ -49,7 +49,7 @@ export function ChooseTargetScreen() {
   const latitude = Number(params.lat ?? WEATHER_CONFIG.fallbackPlace.latitude);
   const longitude = Number(params.lon ?? WEATHER_CONFIG.fallbackPlace.longitude);
   const elevation = Number(params.elev ?? 0);
-  const tonight = upcomingNights(now, longitude, 1)[0];
+  const tonight = upcomingNights(now, { latitude, longitude }, 1)[0];
   const night = params.night ?? tonight.iso;
   const isTonight = night === tonight.iso;
   const label = isTonight ? "tonight" : nightLabel({ iso: night, offset: 1 });

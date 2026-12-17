@@ -15,7 +15,7 @@ export function ForecastPreviewScreen() {
   // Local only, so trying things here doesn't change your real target.
   const [target, setTarget] = useState<SelectedTarget | null>(null);
   const now = new Date();
-  const nights = upcomingNights(now, longitude, 3);
+  const nights = upcomingNights(now, { latitude, longitude }, 3);
   const forecasts: NightForecast[] = nights.map((n, i) => ({
     night: n.iso,
     data: makeSampleForecast(n.iso, latitude, longitude, [0.05, 0.3, 0.6][i]),
