@@ -1,10 +1,25 @@
+import Constants from "expo-constants";
+
+function getDevelopmentApiBaseUrl(): string | undefined {
+  if (!__DEV__) return undefined;
+
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (!hostUri) return undefined;
+  const match = hostUri.match(
+    /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d+$/,
+  );
+  return match ? `http://${match[1]}:8000` : undefined;
+}
+
 /** Weather module settings. Change values here, not inside components. */
 export const WEATHER_CONFIG = {
   /**
-   * Address of services/weather-api. Set it in `.env.local` at the repo root, e.g.
-   * EXPO_PUBLIC_WEATHER_API_URL=http://192.168.1.20:8000  (your laptop's Wi-Fi IP).
+   * During LAN development, use the same host as Expo's dev server. Otherwise, use
+   * EXPO_PUBLIC_WEATHER_API_URL from `.env.local` (required outside LAN development).
    */
-  apiBaseUrl: (process.env.EXPO_PUBLIC_WEATHER_API_URL ?? "").replace(/\/+$/, ""),
+  apiBaseUrl: (
+    getDevelopmentApiBaseUrl() ?? process.env.EXPO_PUBLIC_WEATHER_API_URL ?? ""
+  ).replace(/\/+$/, ""),
   /** Give up on a request after this long (the API itself waits up to ~15 s for providers). */
   requestTimeoutMs: 25_000,
   /** A forecast younger than this is used as is; older ones are refreshed in the background. */
