@@ -10,8 +10,7 @@ import type { NightForecast } from "../api";
 import type { WeatherPlace } from "../location/useWeatherPlace";
 import { SkyHeader } from "../sky";
 import { ALL_TARGETS, fromSelected, getTarget } from "../targets/catalog";
-import { type TargetScore, uniqueByName, useTargetScores } from "../targets/score";
-import { BestTargetsCard } from "./components/BestTargetsCard";
+import { useTargetScores } from "../targets/score";
 import { YourTargetCard } from "./components/YourTargetCard";
 import { ForecastStatus } from "./components/ForecastStatus";
 import { HeaderGreeting } from "./components/HeaderGreeting";
@@ -38,15 +37,10 @@ export type TonightViewProps = {
   target?: SelectedTarget | null;
   /** Opens the target chooser for this night. */
   onChooseTarget?: (night: string) => void;
-  /** A target was tapped in "Best targets". */
-  onPickTarget?: (score: TargetScore) => void;
 };
 
 /** Cards glide to their new size instead of jumping (night switch, new target...). */
 const SMOOTH = LinearTransition.duration(280);
-
-/** How many targets "Best targets" shows. */
-const BEST_COUNT = 5;
 
 /**
  * Weather tab layout. Only shows what it's given (no loading or GPS inside),
@@ -62,7 +56,6 @@ export function TonightView({
   onRefresh,
   target = null,
   onChooseTarget,
-  onPickTarget,
 }: TonightViewProps) {
   const [selectedNight, setSelectedNight] = useState(0);
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
@@ -90,7 +83,6 @@ export function TonightView({
     selectedNight === 0 ? now : undefined,
     pool,
   );
-  const best = useMemo(() => uniqueByName(scores).slice(0, BEST_COUNT), [scores]);
   const mine = target ? (scores.find((s) => s.target.id === target.id) ?? null) : null;
 
   const selectNight = (i: number) => {
@@ -160,7 +152,7 @@ export function TonightView({
           )}
 
           {place.status !== "locating" && (
-            <Animated.View layout={SMOOTH} className="gap-3">
+            <Animated.View layout={SMOOTH}>
               {/* Fades in when the target changes, instead of popping. */}
               <Animated.View key={target?.id ?? "none"} entering={FadeIn.duration(280)}>
                 <YourTargetCard
@@ -170,16 +162,6 @@ export function TonightView({
                   onChoose={onChooseTarget && (() => onChooseTarget(night.iso))}
                 />
               </Animated.View>
-              {onPickTarget && (
-                <BestTargetsCard
-                  scores={best}
-                  selectedId={target?.id ?? null}
-                  nightName={nightName}
-                  hasForecast={!!current?.data}
-                  onPick={onPickTarget}
-                  onSeeAll={onChooseTarget && (() => onChooseTarget(night.iso))}
-                />
-              )}
             </Animated.View>
           )}
 
