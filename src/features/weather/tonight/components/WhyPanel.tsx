@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Info } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -10,28 +10,55 @@ import type { Forecast } from "../../api/types";
 import { confidence, factorRows, limitingText } from "../forecastView";
 
 /**
- * "Why this rating?": closed by default so the screen stays calm.
+ * "Why this rating?": a clearly visible button (with the main limit as a hint), closed by
+ * default so the screen stays calm.
  * Opened, it explains what limits the night, how sure the forecast is and where the data
  * came from.
  */
 export function WhyPanel({ forecast }: { forecast: Forecast }) {
   const [open, setOpen] = useState(false);
   const Icon = open ? ChevronUp : ChevronDown;
+  // A one-line hint on the closed button, so it's clear there is something worth opening.
+  const main = factorRows(forecast).find((r) => r.isMainLimit);
+  const hint = main ? `Main limit: ${main.label.toLowerCase()}` : "See what shapes this forecast";
 
   return (
-    <View className="mt-3 border-t pt-1" style={{ borderTopColor: withAlpha(palette.cream, 0.1) }}>
+    <View
+      className="mt-4 overflow-hidden rounded-2xl"
+      style={{
+        backgroundColor: withAlpha(palette.cream, open ? 0.06 : 0.08),
+        borderWidth: 1,
+        borderColor: withAlpha(palette.cream, 0.22),
+      }}
+    >
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="min-h-12 flex-row items-center justify-between active:opacity-60"
+        accessibilityHint="Shows what affects this rating"
+        className="min-h-16 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
       >
-        <AppText variant="body" tone={open ? "primary" : "muted"} className="font-semibold">
-          Why this rating?
-        </AppText>
-        <Icon size={22} color={withAlpha(palette.cream, 0.6)} />
+        <Info size={22} color={palette.cream} />
+        <View className="flex-1">
+          <AppText variant="title">Why this rating?</AppText>
+          {!open && (
+            <AppText variant="caption" tone="muted" numberOfLines={1}>
+              {hint}
+            </AppText>
+          )}
+        </View>
+        <View
+          className="h-9 w-9 items-center justify-center rounded-full"
+          style={{ backgroundColor: withAlpha(palette.cream, 0.12) }}
+        >
+          <Icon size={20} color={palette.cream} />
+        </View>
       </Pressable>
-      {open && <Details forecast={forecast} />}
+      {open && (
+        <View className="px-4 pb-3">
+          <Details forecast={forecast} />
+        </View>
+      )}
     </View>
   );
 }
