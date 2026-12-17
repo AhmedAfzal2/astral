@@ -35,10 +35,35 @@ def night_bounds(day: date, lon: float) -> tuple[datetime, datetime]:
     return start, start + timedelta(days=1)
 
 
-def night_of(now: datetime, lon: float) -> date:
-    """Which night `now` belongs to: before local solar noon it is still last night."""
+def night_of(now: datetime, lon: float, lat: float | None = None,
+             dark_sun_alt_deg: float = -12.0) -> date:
+    """Which night is "tonight" at `now`.
+
+    A night of date D runs from local solar noon on D to solar noon on D+1. But once that
+    night's dark hours are over (the Sun has risen past `dark_sun_alt_deg` in the morning),
+    "tonight" is the coming night, so in the morning the app shows this evening, not the
+    night that just ended. With no darkness at all, the switch is at sunrise; with no
+    sunrise (polar night), at solar noon. Without `lat`, only the solar-noon rule is used.
+    """
     local_solar = now.astimezone(UTC) + timedelta(hours=lon / 15)
-    return (local_solar - timedelta(hours=12)).date()
+    day = (local_solar - timedelta(hours=12)).date()
+    if lat is None:
+        return day
+    end = morning_end_of_night(day, lat, lon, dark_sun_alt_deg)
+    return day + timedelta(days=1) if end is not None and now.astimezone(UTC) >= end else day
+
+
+def morning_end_of_night(day: date, lat: float, lon: float,
+                         dark_sun_alt_deg: float = -12.0) -> datetime | None:
+    """When night `day` stops being useful: the Sun rising past the darkness limit,
+    else sunrise, else None (the Sun stays down until solar noon)."""
+    obs = ae.Observer(lat, lon, 0.0)
+    midnight = solar_noon_utc(day, lon) + timedelta(hours=12)
+    for alt in (dark_sun_alt_deg, -0.833):
+        t = ae.SearchAltitude(ae.Body.Sun, obs, ae.Direction.Rise, _to_time(midnight), 0.5, alt)
+        if t is not None:
+            return _to_datetime(t)
+    return None
 
 
 def hours_of_night(day: date, lon: float) -> pd.DatetimeIndex:
@@ -109,5 +134,6 @@ def night_events(day: date, lat: float, lon: float, elevation_m: float = 0.0) ->
     )
 
 
-__all__ = ["NightEvents", "hours_of_night", "night_bounds", "night_events", "night_of",
+__all__ = ["NightEvents", "hours_of_night", "morning_end_of_night", "night_bounds",
+           "night_events", "night_of",
            "sky_positions"]

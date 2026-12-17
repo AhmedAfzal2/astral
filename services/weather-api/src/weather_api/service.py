@@ -31,8 +31,9 @@ class NightOutOfRange(ValueError):
     pass
 
 
-def check_night(night: date, lon: float, now: datetime, max_ahead: int) -> None:
-    tonight = astro.night_of(now, lon)
+def check_night(night: date, lat: float, lon: float, now: datetime, max_ahead: int,
+                dark_sun_alt_deg: float = -12.0) -> None:
+    tonight = astro.night_of(now, lon, lat, dark_sun_alt_deg)
     ahead = (night - tonight).days
     if not 0 <= ahead <= max_ahead:
         raise NightOutOfRange(

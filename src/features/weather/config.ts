@@ -18,7 +18,9 @@ export const WEATHER_CONFIG = {
    * EXPO_PUBLIC_WEATHER_API_URL from `.env.local` (required outside LAN development).
    */
   apiBaseUrl: (
-    getDevelopmentApiBaseUrl() ?? process.env.EXPO_PUBLIC_WEATHER_API_URL ?? ""
+    getDevelopmentApiBaseUrl() ??
+    process.env.EXPO_PUBLIC_WEATHER_API_URL ??
+    ""
   ).replace(/\/+$/, ""),
   /** Give up on a request after this long (the API itself waits up to ~15 s for providers). */
   requestTimeoutMs: 25_000,
@@ -33,9 +35,19 @@ export const WEATHER_CONFIG = {
    * Used only when the phone can't give a location (permission denied, no fix).
    * The UI labels it as a default so the user knows.
    */
-  fallbackPlace: { latitude: 33.6844, longitude: 73.0479, elevation: 540, name: "Islamabad" },
+  fallbackPlace: {
+    latitude: 33.6844,
+    longitude: 73.0479,
+    elevation: 540,
+    name: "Islamabad",
+  },
   /** How often the sky header recalculates the Sun and Moon. */
   skyRefreshMs: 60_000,
   /** Tonight plus this many nights ahead (must match the API's WEATHER_API_MAX_NIGHTS_AHEAD). */
   nightsAhead: 2,
+  /**
+   * The Sun is "dark enough" below this altitude (must match the API's dark_sun_alt_deg).
+   * Once it climbs back above it in the morning, "Tonight" moves on to the coming night.
+   */
+  darkSunAltDeg: -12,
 } as const;

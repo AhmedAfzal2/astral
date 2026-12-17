@@ -31,7 +31,7 @@ export function TargetsLabScreen() {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<TargetGroup | "all">("all");
 
-  const night = upcomingNights(now, place.longitude, 1)[0].iso;
+  const night = upcomingNights(now, place, 1)[0].iso;
   const grid = useMemo(
     () => prepareNight(night, place.latitude, place.longitude, place.elevation),
     [night, place.latitude, place.longitude, place.elevation],

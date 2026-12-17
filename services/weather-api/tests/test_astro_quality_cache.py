@@ -77,3 +77,20 @@ def test_ttl_cache_expires_and_evicts():
     assert cache.get("a") is None and cache.get("b") == 2
     now[0] = 11
     assert cache.get("b") is None
+
+
+def test_tonight_switches_once_the_dark_hours_are_over():
+    # Islamabad, 17 Dec 2026. 09:56 PKT (UTC+5) is long after dawn: "tonight" is this evening.
+    lat, lon = 33.68, 73.05
+    morning = datetime(2026, 12, 17, 4, 56, tzinfo=UTC)
+    assert astro.night_of(morning, lon) == date(2026, 12, 16)  # old solar-noon rule
+    assert astro.night_of(morning, lon, lat) == date(2026, 12, 17)
+    # 03:00 PKT is still inside last night's dark hours.
+    assert astro.night_of(datetime(2026, 12, 16, 22, tzinfo=UTC), lon, lat) == date(2026, 12, 16)
+    end = astro.morning_end_of_night(date(2026, 12, 16), lat, lon)
+    assert end is not None and datetime(2026, 12, 17, 0, tzinfo=UTC) < end < morning
+
+
+def test_tonight_without_darkness_switches_at_sunrise_or_noon():
+    # Kiruna midsummer: no darkness and no sunset. Polar day: falls back to the solar-noon rule.
+    assert astro.morning_end_of_night(date(2026, 6, 20), 67.86, 20.23) is None
